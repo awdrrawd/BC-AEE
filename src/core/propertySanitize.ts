@@ -125,3 +125,55 @@ export function sanitizeFreeDrawProperties(source: unknown, deps: FreeDrawRestor
   }
   return out;
 }
+
+// R134 validates these as integers inside a range. A fractional value is only rounded on load and logged as
+// a sanitize error every time (older AEE left values such as -6.5 behind), so saved data is rewritten once.
+// Scale fields (ScaleX/Y, LayerScaleX/Y) allow fractions and are deliberately not listed.
+const INTEGER_TRANSFORM_RANGES: Record<string, [number, number]> = {
+  LayerTranslationX: [-500, 500],
+  LayerTranslationY: [-500, 500],
+  LayerRotation: [-180, 180],
+  TranslationX: [-500, 500],
+  TranslationY: [-500, 500],
+  Rotation: [-180, 180],
+  OverridePriority: [-99, 99],
+};
+
+/** Round half away from zero (Math.round turns -1.5 into -1), then clamp into the range. */
+function snapInteger(value: number, [min, max]: [number, number]): number {
+  return Math.min(max, Math.max(min, Math.sign(value) * Math.round(Math.abs(value)))) || 0;
+}
+
+/**
+ * Rewrites fractional or out-of-range integer transforms of one Item.Property in place. Compressed
+ * (string) layer maps are skipped rather than guessed. `count` is the number of affected layers (the
+ * whole-item fields count as one), `fields` the property names that changed.
+ */
+export function snapFractionalTransforms(property: unknown): {count: number; fields: string[]} {
+  const touched = new Set<string>();
+  const fields: string[] = [];
+  if (!isPlainObject(property)) return {count: 0, fields};
+  for (const [field, range] of Object.entries(INTEGER_TRANSFORM_RANGES)) {
+    const value = property[field];
+    let changed = false;
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      const snapped = snapInteger(value, range);
+      if (snapped !== value) {
+        property[field] = snapped;
+        touched.add('\0item');
+        changed = true;
+      }
+    } else if (isPlainObject(value)) {
+      for (const [layer, entry] of Object.entries(value)) {
+        if (typeof entry !== 'number' || !Number.isFinite(entry)) continue;
+        const snapped = snapInteger(entry, range);
+        if (snapped === entry) continue;
+        value[layer] = snapped;
+        touched.add(layer);
+        changed = true;
+      }
+    }
+    if (changed) fields.push(field);
+  }
+  return {count: touched.size, fields};
+}

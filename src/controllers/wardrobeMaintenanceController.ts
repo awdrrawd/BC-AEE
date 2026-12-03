@@ -4,6 +4,7 @@ import {backupWardrobeSource, downloadJson} from '@/core/wardrobeFile';
 import {bumpWardrobeData} from '@/core/wardrobeStore';
 import {listSpsKeys, readSpsText} from '@/core/sps';
 import {archiveSpsWardrobe} from '@/core/spsMaintenance';
+import {repairOutfitOpacity, scanWardrobeOpacity} from '@/core/wardrobeOpacityRepair';
 import {prepareWardrobeDrawings, scanWardrobeDrawings, type DrawingMigrationSlot} from '@/core/wardrobeDrawingMigration';
 import {uploadSpsBlob} from '@/components/mask-system/freeDraw/spsDrawing';
 import {askConfirm} from '@/core/prompts';
@@ -34,7 +35,7 @@ export async function exportSpsArchive() {
     }, source);
   } catch (error) { failed(error); }
 }
-function assertDrawingPlanUnchanged(source: WardrobeSource, plan: readonly DrawingMigrationSlot[]) {
+function assertDrawingPlanUnchanged(source: WardrobeSource, plan: readonly Pick<DrawingMigrationSlot, 'index' | 'name' | 'before'>[]) {
   for (const row of plan) {
     if (source.nameAt(row.index) !== row.name || JSON.stringify(source.outfitAt(row.index)) !== JSON.stringify(row.before)) {
       throw new Error('wardrobe_changed');
@@ -79,6 +80,40 @@ export async function migrateEmbeddedWardrobeDrawings() {
         throw error;
       } finally { bumpWardrobeData(); }
       showToast(t('wardrobe-drawing-done'));
+      return true;
+    }, source);
+  } catch (error) { failed(error); }
+}
+
+const opacityLayers = (group: string, name: string) => AssetGet(Player.AssetFamily, group as AssetGroupName, name)?.Layer;
+
+/** Replaces null / NaN Property.Opacity entries in the selected wardrobe with each layer's default. */
+export async function repairWardrobeOpacity() {
+  const source = activeWardrobeSource();
+  const check = checkedIdentity();
+  try {
+    if (source.isReady?.() === false) return;
+    const plan = scanWardrobeOpacity(source, opacityLayers);
+    if (!plan.length) { showToast(t('wardrobe-opacity-none')); return; }
+    if (!await askConfirm(t('wardrobe-opacity-confirm', {n: plan.reduce((n, row) => n + row.count, 0)}))) return;
+    check();
+    if (activeWardrobeSource() !== source) return;
+    await wardrobeMutation(false, async () => {
+      assertDrawingPlanUnchanged(source, plan);
+      if (!backupWardrobeSource(source)) throw new Error('backup_empty');
+      const prepared = plan.map(row => ({...row, outfit: repairOutfitOpacity(row.before, opacityLayers).outfit}));
+      check();
+      assertDrawingPlanUnchanged(source, plan);
+      for (const row of prepared) source.writeSlot(row.index, row.outfit, row.name);
+      try {
+        if (!await source.persist(prepared.map(row => row.index))) throw new Error('save_failed');
+        check();
+      } catch (error) {
+        check();
+        for (const row of plan) source.writeSlot(row.index, row.before, row.name);
+        throw error;
+      } finally { bumpWardrobeData(); }
+      showToast(t('wardrobe-opacity-done'));
       return true;
     }, source);
   } catch (error) { failed(error); }

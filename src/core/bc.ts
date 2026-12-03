@@ -178,6 +178,9 @@ export function getOpacitySlot(item: Item | null, layerIndex: number): number {
 /** Write one physical layer through BC's native opacity storage. */
 export function setLayerOpacityAtIndex(item: Item, layerIndex: number, value: number) {
   ensureOpacityArray(item);
+  // clamp() passes NaN through, and JSON.stringify turns NaN into null, which BC's validator rejects
+  // on load. Never write a value AEE itself cannot vouch for; keep the layer's current opacity.
+  if (!Number.isFinite(value)) return;
   const layer = item.Asset?.Layer?.[layerIndex];
   const clamped = clamp(value, layer?.MinOpacity ?? 0, layer?.MaxOpacity ?? 1);
   if (item.Property?.LayerOverrides?.[layerIndex]) {

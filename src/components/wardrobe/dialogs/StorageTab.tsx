@@ -5,7 +5,7 @@ import {fbcWardrobeUsage} from '@/core/wardrobeStorage';
 import {SettingRow} from '@/components/ui/SettingRow';
 import {Button} from '@/components/ui/Button';
 import {useWardrobeStore} from '@/core/wardrobeStore';
-import {exportSpsArchive, migrateEmbeddedWardrobeDrawings} from '@/controllers/wardrobeMaintenanceController';
+import {exportSpsArchive, migrateEmbeddedWardrobeDrawings, repairWardrobeOpacity} from '@/controllers/wardrobeMaintenanceController';
 
 const ROW_CLASS = 'flex shrink-0 rounded-lg border border-white/8 bg-black/35 px-4 transition-colors hover:border-(--aee-accent-55) hover:bg-(--aee-accent-16)';
 
@@ -57,6 +57,8 @@ export function StorageTab() {
       <p className="text-[15px] text-zinc-400">{t('wardrobe-maintenance-hint')}</p>
       <Button density="stage" disabled={state.saving || (state.source === 'sps' && state.spsStatus !== 'ready')}
               onClick={() => void migrateEmbeddedWardrobeDrawings()}>{t('wardrobe-drawing-migrate')}</Button>
+      <Button density="stage" disabled={state.saving || (state.source === 'sps' && state.spsStatus !== 'ready')}
+              onClick={() => void repairWardrobeOpacity()}>{t('wardrobe-opacity-repair')}</Button>
       <Button density="stage" disabled={state.saving || state.source !== 'sps' || state.spsStatus !== 'ready'}
               onClick={() => void exportSpsArchive()}>{t('wardrobe-archive-export')}</Button>
     </div>

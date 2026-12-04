@@ -1,5 +1,6 @@
 import {settings} from '@/core/settings';
 import {readUiTheme, THEME_PRESETS} from '@/core/theme';
+import {isAppearanceClothGridPhase} from '@/core/appearanceScreenMachine';
 import {runtime} from '@/core/runtime';
 import {getState, mutateState} from '@/core/store';
 import {getCurrentCharacter, getLayerDisplayName, getLayerGroupMembers} from '@/core/bc';
@@ -110,6 +111,9 @@ function pickerCharacter(): Character | null {
 }
 
 function inSupportedAppearanceMode(): boolean {
+  // The clothing grid is for choosing clothes; picking from the character there
+  // would jump to another group's editor and fight with the grid.
+  if (isAppearanceClothGridPhase()) return false;
   if (!appearancePickerEnabled() || CurrentScreen !== 'Appearance' || !CharacterAppearanceSelection) return false;
   if (CharacterAppearanceMode !== '' && CharacterAppearanceMode !== 'Cloth') return false;
   if (DialogFocusItem) return false;
@@ -350,6 +354,7 @@ export function drawAppearancePickerOutline() {
 }
 
 export function handleAppearancePickerClick(x = MouseX, y = MouseY): boolean {
+  if (isAppearanceClothGridPhase()) return false;
   if (handleLayerPickerClick(x, y)) return true;
   if (!settings.appearancePick.get() || !inSupportedAppearanceMode()) return false;
   const hits = pickAt(x, y);

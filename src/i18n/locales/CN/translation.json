@@ -595,5 +595,13 @@
   "wardrobe-setting-sps-tooltip": "激活后可选用 SPS 作为衣柜的保存来源。SPS 是在线保存，可跨服务器读取",
   "hide-restraints-tip-off": "隐藏拘束物品：目前会显示。点击后仅在预览画面中隐藏，物品仍穿在身上，保存与离开后都不受影响",
   "hide-restraints-tip-on": "隐藏拘束物品：预览中已隐藏（物品仍穿在身上）。点击恢复显示",
-  "layer-manager-toolbar-tooltip": "图层管理器：列出角色身上所有绘图图层（依优先度排序），可搜索、筛选，并直接调整每一层的优先度"
+  "layer-manager-toolbar-tooltip": "图层管理器：列出角色身上所有绘图图层（依优先度排序），可搜索、筛选，并直接调整每一层的优先度",
+  "settings-cloth-wheel-paging": "服装格滚轮翻页",
+  "settings-cloth-wheel-paging-tooltip": "在选衣服的九宫格上，用鼠标滚轮即可翻页。",
+  "settings-cloth-source-filter": "服装格来源过滤按钮",
+  "settings-cloth-source-filter-tooltip": "在服装九宫格左侧显示 全部 / BC / ECHO / SCE 过滤按钮。只有当前部位存在该来源的服装时才会出现对应按钮。",
+  "cloth-source-all": "全部",
+  "cloth-source-bc": "BC 原版",
+  "cloth-source-echo": "ECHO 服装",
+  "cloth-source-sce": "SCE 服装"
 }

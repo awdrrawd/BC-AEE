@@ -121,6 +121,9 @@ export const settings = {
   useAeeColorPicker: bool('useAeeColorPicker', false),
   pasteImport: bool('pasteImport', false),
   bcWheelScroll: bool('bcWheelScroll', false),
+  // Clothing grid (Cloth/Permissions mode) extras. Both are off by default.
+  clothWheelPaging: bool('clothWheelPaging', false),
+  clothSourceFilterBar: bool('clothSourceFilterBar', false),
   enableWardrobe: bool('enableWardrobe', false),
   enableFreeDraw: bool('enableFreeDraw', true),
   // Item (TextItem) font: 'default' = no override, otherwise a fonts.ts font id.

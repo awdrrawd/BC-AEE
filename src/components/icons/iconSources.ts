@@ -8,7 +8,14 @@ export const GAME_ICONS = Object.freeze({
   exit: 'Icons/Exit.png',
   hideRestraints: 'Icons/Kidnap.png',
   layering: 'Icons/Layering.png',
+  logo: 'Icons/Logo.png',
   private: 'Icons/Private.png',
   public: 'Icons/Public.png',
   trash: 'Icons/Trash.png',
 });
+
+/**
+ * Virtual path SCE serves through its own DrawGetImage hook (the badge it draws
+ * on clothing cells). Only resolves while SCE is loaded and its badge feature works.
+ */
+export const SCE_BADGE_ICON = 'Icons/Previews/SCE.png';

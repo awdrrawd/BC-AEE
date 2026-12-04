@@ -579,5 +579,13 @@
   "wardrobe-opacity-repair": "Sửa giá trị độ trong suốt không hợp lệ",
   "wardrobe-opacity-none": "Không tìm thấy giá trị độ trong suốt không hợp lệ nào trong tủ đồ này.",
   "wardrobe-opacity-confirm": "Xuất bản sao lưu tủ đồ rồi sửa {{n}} món đồ có giá trị độ trong suốt không hợp lệ? Các mục không hợp lệ sẽ được đặt lại về giá trị mặc định của từng lớp; giá trị hợp lệ được giữ nguyên.",
-  "wardrobe-opacity-done": "Đã sửa độ trong suốt và lưu tủ đồ. Hãy giữ bản sao lưu đã tải xuống."
+  "wardrobe-opacity-done": "Đã sửa độ trong suốt và lưu tủ đồ. Hãy giữ bản sao lưu đã tải xuống.",
+  "settings-cloth-wheel-paging": "Lăn chuột để lật trang lưới quần áo",
+  "settings-cloth-wheel-paging-tooltip": "Trong lưới chọn quần áo, lăn chuột trên lưới để chuyển trang.",
+  "settings-cloth-source-filter": "Nút lọc quần áo theo nguồn",
+  "settings-cloth-source-filter-tooltip": "Hiển thị các nút lọc TẤT CẢ / BC / ECHO / SCE cạnh lưới quần áo. Nút chỉ xuất hiện khi nhóm hiện tại có quần áo từ nguồn đó.",
+  "cloth-source-all": "Tất cả",
+  "cloth-source-bc": "BC gốc",
+  "cloth-source-echo": "Quần áo ECHO",
+  "cloth-source-sce": "Quần áo SCE"
 }

@@ -17,11 +17,12 @@ import {
   isGroupLocked,
   refreshAfterLayerEdit,
   refreshCurrentCharacter,
+  resetLayerColor,
   setLayerColor,
   setLayerOpacityAtIndex,
   setLayerOverride,
 } from '@/core/bc';
-import {runtime} from '@/core/runtime';
+import {type ColorPickerReset, runtime} from '@/core/runtime';
 import {forceUiUpdate, syncCanvasRect, syncCurrentContext} from '@/core/context';
 import {clearCopyBuffer} from '@/controllers/copyPasteController';
 import {getLayerPickerSetting} from '@/core/viewSettings';
@@ -206,8 +207,9 @@ export function setScaleLock(value?: boolean) {
   });
 }
 
-export function openColorPicker(initialHex: string, onLiveChange: (hex: string, preview?: boolean) => void, bcMode = false, opacityPct = 100, isDefault = false) {
+export function openColorPicker(initialHex: string, onLiveChange: (hex: string, preview?: boolean) => void, bcMode = false, opacityPct = 100, isDefault = false, onReset: ColorPickerReset | null = null) {
   runtime.colorPickerLiveChange = onLiveChange;
+  runtime.colorPickerReset = onReset;
   runtime.colorPickerInitialHex = initialHex || '#FFFFFF';
   syncCanvasRect();
   mutateState(draft => {
@@ -235,6 +237,7 @@ export function closeColorPicker(commit = true) {
     draft.colorPicker.eyedropperActive = false;
   });
   runtime.colorPickerLiveChange = null;
+  runtime.colorPickerReset = null;
 }
 
 export function setEyedropperActive(active: boolean) {
@@ -276,6 +279,30 @@ export function setColorPickerValue(hex: string, opacityPct?: number) {
   safeCallLiveChange(hex, false);
 }
 
+/**
+ * Restores the colour being edited to the game's default (the same result as the game's own reset button).
+ * Returns what the panel should show afterwards, or null when this picker session has no default to go back to.
+ */
+export function resetColorPickerToDefault(): { hex: string | null; opacityPct: number } | null {
+  const reset = runtime.colorPickerReset;
+  if (!reset) return null;
+  let result: { hex: string | null; opacityPct: number } | null = null;
+  try {
+    result = reset();
+  } catch (err) {
+    console.warn('[AEE] colorPickerReset threw:', err);
+    return null;
+  }
+  if (!result) return null;
+  runtime.colorPickerAlpha = Math.round((result.opacityPct / 100) * 255);
+  mutateState(draft => {
+    draft.colorPicker.isDefault = true;
+    if (result.hex) draft.colorPicker.hex = result.hex;
+    draft.colorPicker.opacityPct = result.opacityPct;
+  });
+  return result;
+}
+
 export function setColorPickerCollapsed(collapsed: boolean) {
   mutateState(draft => {
     draft.colorPicker.collapsed = collapsed;
@@ -292,7 +319,13 @@ export function openLayerColorPicker(layerId: LayerId) {
     if (!currentItem) return;
     setLayerColor(currentItem, layerId, hex);
     if (!preview) forceUiUpdate();
-  }, false, 100, isDefault);
+  }, false, 100, isDefault, () => {
+    const currentItem = getCurrentItem();
+    if (!currentItem) return null;
+    const restored = resetLayerColor(currentItem, layerId);
+    forceUiUpdate();
+    return {hex: restored && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(restored) ? restored.slice(0, 7).toUpperCase() : null, opacityPct: 100};
+  });
 }
 
 export function openOpacityOverlay(anchor?: OverlayAnchor) {

@@ -205,9 +205,29 @@ export function installItemColorHooks() {
         opInput.dispatchEvent(new Event('input', {bubbles: true}));
         opInput.dispatchEvent(new Event('change', {bubbles: true}));
       }
-    }, true, currentOpacityPct, isDefault);
+    }, true, currentOpacityPct, isDefault, resetBcColorPickerToDefault);
     return result;
   });
+}
+
+/**
+ * Runs the game's own "reset" of its colour screen (ItemColorRevert('default') + ColorPickerReload), so the colours
+ * go back to the asset's default exactly as the original panel would, including the literal 'Default'.
+ * The result is read back from the game's (hidden) inputs so the AEE panel can show the same thing.
+ */
+function resetBcColorPickerToDefault(): { hex: string | null; opacityPct: number } | null {
+  const root = document.getElementById('color-picker');
+  if (!root) return null;
+  const resetButton = root.querySelector<HTMLElement>('[role="menuitem"][name="reset"], button[name="reset"]');
+  if (!resetButton) return null;
+  resetButton.click();
+  const outputInput = root.querySelector<HTMLInputElement>('input[name="output"]');
+  const opacityInput = root.querySelector<HTMLInputElement>('input[name="opacity"]');
+  const value = outputInput?.value ?? '';
+  const hex = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(value) ? value.slice(0, 7).toUpperCase() : null;
+  const alpha = opacityInput && Number.isFinite(opacityInput.valueAsNumber) ? opacityInput.valueAsNumber : 255;
+  runtime.colorPickerAlpha = alpha;
+  return {hex, opacityPct: Math.round(alpha / 255 * 100)};
 }
 
 function installLayerDiagnostics() {

@@ -523,11 +523,9 @@ export function getLayerColor(item: Item | null, layerIdx: LayerId): string | nu
   return colors[colorIndex] ?? colors[0] ?? null;
 }
 
-export function setLayerColor(item: Item | null, layerIdx: LayerId, hexColor: string) {
-  if (!item) return;
+function applyLayerColors(item: Item, layerIdx: LayerId, pickColor: (colorIndex: number) => BCColor) {
   const count = item.Asset?.Layer?.length || 1;
   if (!item.Property) item.Property = {};
-  const color = hexColor as BCColor;
 
   const initColorArray = (source: BCColor | BCColor[] | undefined) => {
     if (Array.isArray(source)) return source.slice();
@@ -543,6 +541,7 @@ export function setLayerColor(item: Item | null, layerIdx: LayerId, hexColor: st
     : getColorIndicesForPart(item, layerIdx);
 
   colorIndices.forEach(colorIndex => {
+    const color = pickColor(colorIndex);
     while (item.Property.Color!.length <= colorIndex) (item.Property.Color as BCColor[]).push('#FFFFFF');
     while ((item.Color as BCColor[]).length <= colorIndex) (item.Color as BCColor[]).push('#FFFFFF');
     (item.Property.Color as BCColor[])[colorIndex] = color;
@@ -551,6 +550,26 @@ export function setLayerColor(item: Item | null, layerIdx: LayerId, hexColor: st
       && Array.isArray(ItemColorState.colors)) ItemColorState.colors[colorIndex] = color;
   });
   refreshCurrentCharacter(false);
+}
+
+export function setLayerColor(item: Item | null, layerIdx: LayerId, hexColor: string) {
+  if (!item) return;
+  const color = hexColor as BCColor;
+  applyLayerColors(item, layerIdx, () => color);
+}
+
+/**
+ * Puts a part (or the whole item for 'all') back to the colours the game itself would use, i.e. the asset's
+ * DefaultColor entries (usually the literal 'Default'). Same result as the game's own reset in the colour screen.
+ * Returns the colour now stored for the part so callers can show it, or null when nothing was changed.
+ */
+export function resetLayerColor(item: Item | null, layerIdx: LayerId): string | null {
+  if (!item) return null;
+  const defaults = item.Asset?.DefaultColor;
+  const fallback = (Array.isArray(defaults) ? defaults[0] : defaults) ?? 'Default';
+  applyLayerColors(item, layerIdx, colorIndex =>
+    ((Array.isArray(defaults) ? defaults[colorIndex] : defaults) ?? fallback) as BCColor);
+  return getLayerColor(item, layerIdx);
 }
 
 export function getAssetBaseXY(item: Item, layerIdx: LayerId) {

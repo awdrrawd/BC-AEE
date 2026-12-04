@@ -5,6 +5,7 @@ import {t} from '@/i18n/i18n';
 import {
   closeColorPicker,
   previewColorPickerValue,
+  resetColorPickerToDefault,
   setColorPickerCollapsed,
   setColorPickerValue,
   setEyedropperActive
@@ -115,6 +116,8 @@ export function ColorPickerPanel({state}: { state: AeeState }) {
   const [recent, setRecent] = useState<(SavedColor | null)[]>(loadRecentColors);
   const [naturalHeight, setNaturalHeight] = useState(PANEL_WIDTH);
   const previewOnlyRef = useRef(false);
+  const skipApplyRef = useRef(false);
+  const [defaultSnapshot, setDefaultSnapshot] = useState<{ hex: string; alphaPct: number } | null>(null);
   const lastAppliedColorRef = useRef<{ hex: string; opacityPct: number; preview: boolean } | null>(null);
 
 
@@ -126,11 +129,13 @@ export function ColorPickerPanel({state}: { state: AeeState }) {
   const alphaPct = Math.round(alpha / 255 * 100);
   const rgb = hsvToRgb(hsv.h, hsv.s, hsv.v);
 
-  const isAtDefault = picker.isDefault
+  // Untouched since opening on a 'Default' colour, or just put back to the game's default with the reset button.
+  const isAtDefault = (picker.isDefault
     && hsv.h === initialHsvRef.current.h
     && hsv.s === initialHsvRef.current.s
     && hsv.v === initialHsvRef.current.v
-    && alpha === initialAlphaRef.current;
+    && alpha === initialAlphaRef.current)
+    || (defaultSnapshot !== null && defaultSnapshot.hex === hex && defaultSnapshot.alphaPct === alphaPct);
   const rect = state.canvasRect;
   const mappedBounds = usePickerMapping(picker.bcMode);
   const isMapped = mappedBounds !== null;
@@ -191,6 +196,12 @@ export function ColorPickerPanel({state}: { state: AeeState }) {
     if (!picker.open) return;
     if (firstRunRef.current) {
       firstRunRef.current = false;
+      return;
+    }
+    if (skipApplyRef.current) {
+      // The values were just read back from the game's reset; writing them again would replace 'Default' with a hex.
+      skipApplyRef.current = false;
+      lastAppliedColorRef.current = {hex, opacityPct: alphaPct, preview: false};
       return;
     }
     if (previewOnlyRef.current) {
@@ -385,6 +396,21 @@ export function ColorPickerPanel({state}: { state: AeeState }) {
     }
   };
 
+  const resetToDefault = () => {
+    const result = resetColorPickerToDefault();
+    if (!result) return;
+    // A non-hex default (the literal 'Default') has no colour of its own, so the sliders stay where they are.
+    const nextHsv = result.hex ? hexToHsv(result.hex) : hsvRef.current;
+    const nextAlpha = Math.round(clamp(result.opacityPct, 0, 100) / 100 * 255);
+    const nextHex = hsvToHex(nextHsv.h, nextHsv.s, nextHsv.v);
+    const nextAlphaPct = Math.round(nextAlpha / 255 * 100);
+    skipApplyRef.current = nextHex !== hex || nextAlphaPct !== alphaPct;
+    previewOnlyRef.current = false;
+    setDefaultSnapshot({hex: nextHex, alphaPct: nextAlphaPct});
+    setHsv(nextHsv);
+    setAlpha(nextAlpha);
+  };
+
   const setTrackValue = (label: string, value: number) => {
     if (label === 'H') setHsv(current => ({...current, h: clamp(value, 0, 360)}));
     if (label === 'S') setHsv(current => ({...current, s: clamp(value, 0, 100)}));
@@ -412,6 +438,8 @@ export function ColorPickerPanel({state}: { state: AeeState }) {
             <ToolButton title={t('color-picker-tool-eyedropper-title')}
                         onClick={() => setEyedropperActive(true)}><Pipette
                                                                         className="h-6 w-6"/></ToolButton>
+            <ToolButton title={t('color-picker-tool-reset-title')}
+                        onClick={resetToDefault}><span className="text-3xl leading-none" aria-hidden="true">↺</span></ToolButton>
           </div>
           <div className="flex shrink-0 flex-col items-center gap-1">
             <div

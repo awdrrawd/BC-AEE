@@ -128,6 +128,7 @@
   "color-picker-tool-copy-title": "コピー",
   "color-picker-tool-paste-title": "貼り付け",
   "color-picker-tool-eyedropper-title": "スポイト",
+  "color-picker-tool-reset-title": "デフォルトに戻す",
   "color-picker-harmony-section-label": "調和",
   "color-picker-harmony-complementary-rule": "補色",
   "color-picker-harmony-triadic-rule": "三色",

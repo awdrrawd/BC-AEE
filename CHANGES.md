@@ -1,5 +1,17 @@
 # 變更說明
 
+## 新增：取色器「恢復預設」按鈕
+
+取色器左側工具列（複製／貼上／滴管）下方新增一顆復原圖示（↺，與左側面板位移／縮放等重設鈕相同）。按下後把目前編輯的顏色與透明度還原成遊戲自己的預設，
+不必再脫掉重穿衣服。
+
+- **遊戲染色畫面（取代 BC 取色器時）**：直接觸發遊戲原生的 reset（`ItemColorRevert("default")` 加 `ColorPickerReload`），
+  顏色會回到資產的 `DefaultColor`，通常是字面上的 `Default`，行為與原版面板的重設鈕完全一致。結果再從遊戲的輸入欄讀回來，面板顯示同步。
+- **AEE 部件取色（圖層面板）**：新增 `resetLayerColor`，把該部件（或「全部」）的顏色寫回 `Asset.DefaultColor` 對應色槽。
+- 還原後面板的色碼處顯示 `Default`，且不會把滑桿的 hex 值又寫回去蓋掉 `Default`；再動任何滑桿才會重新套用顏色。
+- 新增語系鍵 `color-picker-tool-reset-title`，12 個語系皆已補齊。
+- `setLayerColor` 與 `resetLayerColor` 共用同一段寫入迴圈（`applyLayerColors`），寫入行為不變。
+
 ## 新增「服裝搬遷（插件資產替換為遊戲資產）」
 
 側邊工具列新增 MOVE 圖示按鈕（BCX 匯入按鈕下方），開啟整頁式面板，版型與「BCX 匯入」一致。

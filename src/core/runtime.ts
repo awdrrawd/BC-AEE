@@ -1,6 +1,11 @@
 import type {MirrorCopyFlags, PendingTransform, PickerContext} from '@/core/types';
 
 type ColorPickerLiveChange = (hex: string, preview?: boolean) => void;
+/**
+ * Puts the colour being edited back to the game's own default. `hex` is the resulting colour when it is a plain
+ * hex value, or null when the game keeps a non-hex value such as `Default`.
+ */
+export type ColorPickerReset = () => { hex: string | null; opacityPct: number } | null;
 type HoverFlashData = { item: Item; overrides: Map<number, number> };
 
 export interface Runtime {
@@ -10,6 +15,7 @@ export interface Runtime {
   itemColorDirty: boolean;
   pickerContext: PickerContext | null;
   colorPickerLiveChange: ColorPickerLiveChange | null;
+  colorPickerReset: ColorPickerReset | null;
   colorPickerInitialHex: string;
   colorPickerAlpha: number;
   offsetPreview: { x: number; y: number } | null;
@@ -61,6 +67,7 @@ export const runtime: Runtime = {
   itemColorDirty: false,
   pickerContext: null,
   colorPickerLiveChange: null,
+  colorPickerReset: null,
   colorPickerInitialHex: '#FFFFFF',
   colorPickerAlpha: 255,
   offsetPreview: null,

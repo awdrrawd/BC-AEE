@@ -27,6 +27,25 @@ const PRESENCE_TTL_MS = 1000;
 const ECHO_MOD_NAME = '服装拓展';
 const SCE_MOD_NAME = 'SCE';
 
+/**
+ * Both mods add extra copies of BC's clothing groups, and those grids need the
+ * same filter as the originals:
+ *  - SCE "extra slots": Cloth_SCE, Socks_SCE, BodyMarkings2_SCE ... (copies of
+ *    the game's items plus SCE's own pieces)
+ *  - ECHO copy groups: Cloth_笨笨蛋Luzi, Cloth_笨笨笨蛋Luzi2, BodyMarkings2_Luzi,
+ *    Luzi_HairAccessory3_1 ... (copies of the source group's items, ECHO's own
+ *    clothes mirrored in)
+ * Their item names equal the source group's, so a copy group is classified
+ * through the group it copies. The source must be one of BC's own groups, else
+ * the name is not treated as a copy.
+ */
+const COPY_GROUP_PATTERNS: readonly RegExp[] = [
+  /^([A-Za-z]+?)\d*_SCE$/,
+  /^([A-Za-z]+\d*)_笨+蛋Luzi\d*$/,
+  /^Luzi_([A-Za-z]+\d*)_\d+$/,
+  /^([A-Za-z]+?)\d*_Luzi$/,
+];
+
 interface SceGlobal {
   pieces?: {has(key: string): boolean; size: number};
   kit?: {ICON?: unknown};
@@ -35,6 +54,7 @@ interface SceGlobal {
 type Counts = Record<ClothSource, number>;
 
 const vanillaSets = new Map<string, Set<string>>();
+const sourceGroups = new Map<string, string>();
 let filter: ClothSourceFilter = 'all';
 let presence = {at: 0, sce: false, echo: false, sceReady: false, sig: ''};
 let classCache = new WeakMap<Asset, ClothSource | null>();
@@ -70,6 +90,23 @@ function readPresence() {
   return presence;
 }
 
+/** The BC group whose items a (possibly mod-made) copy group holds; the group itself for everything else. */
+function sourceGroupOf(group: string): string {
+  let source = sourceGroups.get(group);
+  if (source === undefined) {
+    source = group;
+    for (const pattern of COPY_GROUP_PATTERNS) {
+      const candidate = pattern.exec(group)?.[1];
+      if (candidate && VANILLA_CLOTH_ASSETS[candidate]) {
+        source = candidate;
+        break;
+      }
+    }
+    sourceGroups.set(group, source);
+  }
+  return source;
+}
+
 function isVanilla(group: string, name: string): boolean {
   let set = vanillaSets.get(group);
   if (!set) {
@@ -90,10 +127,14 @@ function classify(item: DialogInventoryItem): ClothSource | null {
   if (classCache.has(asset)) return classCache.get(asset) ?? null;
 
   const group = asset.Group?.Name ?? '';
+  const origin = sourceGroupOf(group);
   let source: ClothSource | null = null;
-  if (current.sce && (sceGlobal()?.pieces?.has(`${group}/${asset.Name}`) || item.Icons?.includes('SCE' as InventoryIcon))) {
+  // SCE registers its pieces under the group they belong to, also when they are listed in one of its extra slots.
+  if (current.sce && (sceGlobal()?.pieces?.has(`${origin}/${asset.Name}`)
+    || (origin !== group && sceGlobal()?.pieces?.has(`${group}/${asset.Name}`))
+    || item.Icons?.includes('SCE' as InventoryIcon))) {
     source = 'sce';
-  } else if (isVanilla(group, asset.Name)) {
+  } else if (isVanilla(origin, asset.Name)) {
     source = 'bc';
   } else if (current.echo) {
     // Not BC's, not SCE's: attributed to ECHO only while ECHO is really running.

@@ -138,6 +138,11 @@ export interface ImportDiffDialog {
   originalBundle: ItemBundle[];
 }
 
+export interface EchoMigrationDialog {
+  character: Character;
+  scan: import('@/util/echoMigration').MigrationScan;
+}
+
 export interface BgState {
   imageLoaded: boolean;
   settingsOpen: boolean;
@@ -255,6 +260,7 @@ export interface AeeState {
   pose: PoseState;
   charControl: CharControlState;
   importDialog: ImportDiffDialog | null;
+  echoMigration: EchoMigrationDialog | null;
   layerManager: LayerManagerState;
 }
 

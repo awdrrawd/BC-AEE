@@ -5,13 +5,17 @@ const layerMaps = ['LayerTranslationX', 'LayerTranslationY', 'LayerScaleX', 'Lay
 /** Cross-group copies follow matching layers and preserve offsets from each
  * group's own origin. Copying an eye must not paste the other eye's absolute
  * position or attach index-based edits to an unrelated destination layer. */
-export function copyAppearanceToGroup(character: Character, entry: ItemBundle, source: Asset, target: Asset): ItemBundle {
-  const result = CommonCloneDeep({...entry, Group: target.Group.Name});
-  if (source.Group.Name === target.Group.Name || !result.Property) return result;
+/** Picks the source layer index that corresponds to a target layer (-1 = none). */
+export type LayerMatcher = (targetLayer: AssetLayer, targetIndex: number) => number;
+
+export function copyAppearanceToGroup(character: Character, entry: ItemBundle, source: Asset, target: Asset, match?: LayerMatcher): ItemBundle {
+  const result = CommonCloneDeep({...entry, Group: target.Group.Name, Name: target.Name});
+  // Same group AND same asset is an exact paste. A different asset in the same group (Echo → BC) still needs remapping.
+  if ((source.Group.Name === target.Group.Name && source.Name === target.Name) || !result.Property) return result;
   const property = result.Property;
   const sourceItem = itemFromBundle(character, entry);
   const targetItem = itemFromBundle(character, result);
-  const sourceIndices = target.Layer.map(layer => source.Layer.findIndex(candidate =>
+  const sourceIndices = target.Layer.map((layer, index) => match ? match(layer, index) : source.Layer.findIndex(candidate =>
     (candidate.Name ?? '') === (layer.Name ?? '')));
 
   // R133 stores these maps in bundles as compressed strings that are indexed by the source asset's layers,

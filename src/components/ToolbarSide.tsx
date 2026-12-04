@@ -14,6 +14,7 @@ import {
   togglePartsBrowser,
 } from '@/controllers/uiController';
 import {exportBcxAppearance, importBcxAppearanceWithCategory} from '@/controllers/importExportController';
+import {openEchoMigration} from '@/controllers/echoMigrationController';
 import {cyclePartsFilterMode, partsFilterTooltip} from '@/controllers/partsFilterController';
 import {hideRestraintsTooltip, isHideRestraintsActive, toggleHideRestraints} from '@/controllers/hideRestraintsController';
 import {toggleLayerManagerPanel} from '@/controllers/layerManagerController';
@@ -43,7 +44,7 @@ import {
 import {getLayeringHideGroups} from '@/controllers/layeringHideController';
 import {getViewSettings} from '@/core/viewSettings';
 import {RotateIcon, TiltIcon, TransparentIcon} from '@/components/main-panel/TransformIcons';
-import {FreeLayoutIcon, FreeTransformIcon, NeatLayoutIcon, PartsIcon, PoseIcon, SettingsIcon} from '@/components/main-panel/EditorIcons';
+import {FreeLayoutIcon, FreeTransformIcon, MigrateIcon, NeatLayoutIcon, PartsIcon, PoseIcon, SettingsIcon} from '@/components/main-panel/EditorIcons';
 import {PartsBrowserPanel} from '@/components/parts-browser/PartsBrowserPanel';
 import {PartsBrowserButton} from '@/components/parts-browser/PartsBrowserButton';
 import {AssetPartsSearchPanel} from '@/components/asset-search/AssetPartsSearchPanel';
@@ -328,6 +329,7 @@ function ResidentButtons({state, managePanel, setManagePanel, assetSearchOpen, s
     <div className="flex flex-col gap-[7px]">
       <ToolButton title={t('menu-export-label')} tip={t('menu-export-tooltip')} icon={<Upload/>} onClick={() => exportBcxAppearance(CharacterAppearanceSelection)}/>
       <ToolButton title={t('menu-import-label')} tip={t('menu-import-tooltip')} icon={<Download/>} onClick={() => CharacterAppearanceSelection && void importBcxAppearanceWithCategory(CharacterAppearanceSelection)}/>
+      <ToolButton title={t('echo-migration-title')} tip={t('echo-migration-tooltip')} active={!!state.echoMigration} icon={<MigrateIcon/>} onClick={() => openEchoMigration(CharacterAppearanceSelection)}/>
       <ToolButton title={t('layer-manager-title')} tip={t('layer-manager-toolbar-tooltip')} active={state.layerManager.open} icon={<GameIcon src={GAME_ICONS.layering}/>} onClick={() => toggleLayerManagerPanel()}/>
       <ToolButton title={partsFilterTooltip()} active={state.partsFilterMode !== 'all'}
                   activeTone={state.partsFilterMode === 'empty' ? 'orange' : 'purple'}

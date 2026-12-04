@@ -1,20 +1,45 @@
 # 變更說明
 
-將本包內檔案覆蓋到專案同路徑（共 2 個檔案，無需刪除任何檔案）。
+## 新增「服裝搬遷（插件資產替換為遊戲資產）」
 
-## 本輪修改內容
+側邊工具列新增 MOVE 圖示按鈕（BCX 匯入按鈕下方），開啟整頁式面板，版型與「BCX 匯入」一致。
+把角色穿著的 Echo 服裝替換成 BC 原版同款，顏色與參數一併帶過去。
 
-### 來源過濾補上 SCE / ECHO 自己註冊的額外服裝格
-SCE 的「額外欄位」與 ECHO 的「複製群組」都是原版服裝群組的副本，群組名稱不在原版名單內，
-導致這些格子的來源被判錯，過濾按鈕不出現。現在會先解析出它所複製的原版群組，再依原規則分類。
+### 介面
+- **左側**：「目前」與「替換後」兩張人物縮圖，勾選時即時更新（預覽純由資料推算，取消不會動到角色）。
+- **右側**：只列出角色穿著、且對照表有 BC 原版的 Echo 服裝（僅服裝，無分類篩選列），可全選。沒有對應的 Echo 服裝只在清單底部提示，不會被更動。
+- **右上角返回按鈕**：位於標題列最右側，與「取消」相同，圖示沿用衣櫃的返回按鈕（LogOut）。
+- **部件對部件**：每件服裝可摺疊展開，細項直接列出各部件（例如襯衫的衣服／鈕扣／領子）與其他參數（擴充類型、屬性、鎖、自製資訊），
+  不另設「部件」分組標題。勾選一個部件就一併套用它的**顏色**與**圖層調整**（位置、縮放、旋轉、透明度、繪製優先度）。
+- **替換前後名稱**：部件顯示「Echo 圖層名稱 ➤ BC 圖層名稱」（例如 袖子 ➤ 繡花），兩邊相同時只顯示一次。兩邊都使用與 AEE 部件清單相同的名稱：
+  BC 原版名稱來自 `LayerNames.csv`／`ColorGroups.csv`；Echo 的名稱不在這些檔案裡，而是 Echo 在 BC 開啟顏色畫面（`ItemColorLoad`）時直接寫入
+  BC 建立的兩個文字快取，因此本頁優先讀取 BC 顏色畫面的快取，並在畫面關閉後保留該快取的參照（顏色畫面開啟過一次即可）。
+  尚未開啟過顏色畫面時只能解析 BC 名稱，此時 Echo 端若只剩圖層代號（A1／A2）就不顯示，只顯示 BC 名稱，不會出現代號。
+- 展開按鈕不再顯示懸停文字。
+- 標題改為「服裝搬遷(插件資產替換為遊戲資產)」。
 
-- SCE 額外欄位（14 個）：`Cloth_SCE`、`ClothOuter_SCE`、`ClothLower_SCE`、`ClothAccessory_SCE`、`Suit_SCE`、`SuitLower_SCE`、`Bra_SCE`、`Panties_SCE`、`Socks_SCE`、`Shoes_SCE`、`Gloves_SCE`、`Hat_SCE`、`Necklace_SCE`、`BodyMarkings2_SCE`
-- ECHO 複製群組（24 個）：`Cloth_笨笨蛋Luzi`、`Cloth_笨笨笨蛋Luzi2`、`BodyMarkings2_Luzi`、`Luzi_HairAccessory3_1`、`Luzi_Jewelry_0`、`Luzi_TailStraps_0` 等
-- 以上 38 個群組名稱已逐一對照 SCE `sce.js` 與 ECHO 原始碼驗證，皆解析到正確的原版群組。
-- 解析規則：名稱符合 `*_SCE`、`*_笨…蛋Luzi*`、`Luzi_*_N`、`*_Luzi`，且解析出的來源群組必須在原版名單內；否則視為一般群組（例如 ECHO 自有的 `新前发_Luzi_stack` 全部歸 ECHO，不出現 BC 分類）。
-- 結果：`Cloth_SCE` 顯示 ALL / BC / SCE；`Cloth_笨笨蛋Luzi` 顯示 ALL / BC / ECHO；只有原版衣服的欄位（如 `Socks_SCE`）仍不顯示按鈕。
+### 警告與預設
+- **有差異的項目預設不勾選，並顯示「差異過大，建議手動搬遷」**：BC 有調整過的項目（17 件）、色槽數不同、擴充類型結構不同、
+  部件圖層數不同。仍可手動勾選；圖層數不同的部件即使勾選也只會套用顏色，不會亂猜位置。
+- 其他警告：穿在 Echo 專屬複製群組而需移到原版群組、目標部位已被占用（預設不勾選）、BC 多一個鎖色槽、心形鎖保護、此版遊戲缺少該 BC 資產。
+- 兩件服裝搬到同一個 BC 部位時，勾一件會自動取消另一件。
+
+### 修正：文字出現 `{{total}}` 等佔位符
+AEE 的 i18n 插值格式是單大括號 `{name}`，先前誤寫成 `{{name}}`，導致畫面顯示原始佔位符。已全部改為 `{name}`。
+
+### 語系
+TW、CN、EN、JA、KO、DE、FR、ES、RU、UA、VI、AR 全數補齊（`check:i18n` 12 個語系皆 0 缺漏）。
+
+### 共用程式的小幅調整
+- `copyAppearanceToGroup` 新增可選的圖層對應函式；「同群組但不同資產」不再被視為原樣貼上。既有呼叫行為不變。
+- `LOCK_PROPERTY_KEYS` 改為匯出。
+
+### 資料來源
+`echo_to_bc_mapping.json`（BC R134，130 項）已轉成 `src/core/echoBcMap.ts`。BC 或 ext 日後變動時需重新產生。
 
 ### 測試
-- `scripts/test-cloth-source-filter.mjs` 新增副本群組案例（SCE 欄位、ECHO 複製群組、`BodyMarkings2_*`、`Luzi_HairAccessory3_1`、ECHO 自有群組、名稱相似但非副本的群組）。
-- `tsc -b`、`npm run build`、`npm run lint`（0 errors）、`node scripts/run-tests.mjs`（43/43）、`check:i18n`、`check:bc` 皆通過。
-- 尚未在實際載入 BC + ECHO + SCE 的遊戲內驗證。
+- 新增 `scripts/test-echo-migration.mjs`：對照表、部件對圖層、逐部件開關（顏色與圖層一起）、差異預設不勾、預覽不改動角色、
+  所有語系的訊息鍵與 `{變數}` 檢查。
+- 以 BC R134 的 `Female3DCG.js` 核對：130 項中 125 項的色槽順序與圖層名稱與對照表一致（其餘 3 項無逐槽對照、2 項為束縛道具）。
+- `tsc -b`、`npm run build`、`npm run lint`（0 errors）、`node scripts/run-tests.mjs`（44/44）、`check:i18n`、`check:bc` 皆通過。
+- **尚未在實際載入 BC + ECHO 的遊戲內驗證。**

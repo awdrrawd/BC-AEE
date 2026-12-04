@@ -3,6 +3,7 @@ import {PartsFloat} from '@/components/main-panel/PartsFloat';
 import {ColorPicker} from '@/components/ColorPicker';
 import {ViewControls} from '@/components/ViewControls';
 import {ImportDialog} from '@/components/ImportDialog';
+import {EchoMigrationPage} from '@/components/EchoMigrationPage';
 import {OpacityOverlay} from '@/components/overlays/OpacityOverlay';
 import {RotationOverlay} from '@/components/overlays/RotationOverlay';
 import {TransformOverlay} from '@/components/overlays/TransformOverlay';
@@ -35,6 +36,7 @@ export function App() {
     <ColorPicker state={state}/>
     <ViewControls state={state}/>
     <ImportDialog state={state}/>
+    <EchoMigrationPage state={state}/>
     <ItemFontPanelHost canvasRect={state.canvasRect}/>
     <LayerManagerPanel state={state}/>
     <FreeDrawLibraryPanel/>

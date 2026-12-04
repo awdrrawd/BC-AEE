@@ -77,6 +77,7 @@ const initialState: AeeState = {
     hideSubOpen: false,
   },
   importDialog: null,
+  echoMigration: null,
   layerManager: {
     open: false,
     closing: false,
@@ -121,6 +122,7 @@ function structuredCloneShallow(value: AeeState): AeeState {
     pose: {...value.pose},
     charControl: {...value.charControl},
     importDialog: value.importDialog,
+    echoMigration: value.echoMigration,
     layerManager: {...value.layerManager},
   };
 }

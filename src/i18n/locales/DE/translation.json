@@ -583,8 +583,7 @@
   "settings-cloth-wheel-paging": "Mausrad blättert im Kleidungsraster",
   "settings-cloth-wheel-paging-tooltip": "Im Kleidungsraster mit dem Mausrad über dem Raster zwischen den Seiten wechseln.",
   "settings-cloth-source-filter": "Quellenfilter-Schaltflächen für Kleidung",
-  "settings-cloth-source-filter-tooltip": "Zeigt neben dem Kleidungsraster die Filter ALLE / BC / ECHO / SCE an. Eine Schaltfläche erscheint nur, wenn es in der aktuellen Gruppe Kleidung aus dieser Quelle gibt.",
-  "cloth-source-all": "Alle",
+  "settings-cloth-source-filter-tooltip": "Zeigt neben dem Kleidungsraster die Quellenschaltflächen BC / ECHO / SCE an. Ein Klick auf eine Schaltfläche blendet die Kleidung dieser Quelle aus (das Symbol wird grau und durchgestrichen); ein weiterer Klick blendet sie wieder ein. Sind alle Quellen ausgeblendet, wird der Filter aufgehoben. Eine Schaltfläche erscheint nur, wenn es in der aktuellen Gruppe Kleidung aus dieser Quelle gibt.",
   "cloth-source-bc": "BC-Original",
   "cloth-source-echo": "ECHO-Kleidung",
   "cloth-source-sce": "SCE-Kleidung"

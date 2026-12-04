@@ -583,8 +583,7 @@
   "settings-cloth-wheel-paging": "Molette pour changer de page dans la grille de vêtements",
   "settings-cloth-wheel-paging-tooltip": "Dans la grille de sélection des vêtements, utilisez la molette de la souris au-dessus de la grille pour changer de page.",
   "settings-cloth-source-filter": "Boutons de filtre par source de vêtements",
-  "settings-cloth-source-filter-tooltip": "Affiche les boutons de filtre TOUT / BC / ECHO / SCE à côté de la grille de vêtements. Un bouton n'apparaît que s'il existe des vêtements de cette source dans le groupe actuel.",
-  "cloth-source-all": "Tout",
+  "settings-cloth-source-filter-tooltip": "Affiche les boutons de source BC / ECHO / SCE à côté de la grille de vêtements. Appuyer sur un bouton masque les vêtements de cette source (son icône devient grise et barrée) ; appuyer de nouveau les réaffiche. Si toutes les sources sont masquées, le filtre est désactivé. Un bouton n'apparaît que s'il existe des vêtements de cette source dans le groupe actuel.",
   "cloth-source-bc": "BC d'origine",
   "cloth-source-echo": "Vêtements ECHO",
   "cloth-source-sce": "Vêtements SCE"

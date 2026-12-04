@@ -599,8 +599,7 @@
   "settings-cloth-wheel-paging": "Clothing grid: scroll wheel to turn pages",
   "settings-cloth-wheel-paging-tooltip": "In the clothing selection grid, scroll the mouse wheel over the grid to switch pages.",
   "settings-cloth-source-filter": "Clothing grid: source filter buttons",
-  "settings-cloth-source-filter-tooltip": "Show ALL / BC / ECHO / SCE filter buttons beside the clothing grid. A button only appears when clothing from that source exists for the current group.",
-  "cloth-source-all": "All",
+  "settings-cloth-source-filter-tooltip": "Show BC / ECHO / SCE source buttons beside the clothing grid. Press a button to hide that source's clothing (its icon turns grey and is crossed out); press it again to show it. If every source ends up hidden, the filter is cleared. A button only appears when clothing from that source exists for the current group.",
   "cloth-source-bc": "BC original",
   "cloth-source-echo": "ECHO clothing",
   "cloth-source-sce": "SCE clothing"

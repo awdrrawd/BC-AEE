@@ -599,8 +599,7 @@
   "settings-cloth-wheel-paging": "服装格滚轮翻页",
   "settings-cloth-wheel-paging-tooltip": "在选衣服的九宫格上，用鼠标滚轮即可翻页。",
   "settings-cloth-source-filter": "服装格来源过滤按钮",
-  "settings-cloth-source-filter-tooltip": "在服装九宫格左侧显示 全部 / BC / ECHO / SCE 过滤按钮。只有当前部位存在该来源的服装时才会出现对应按钮。",
-  "cloth-source-all": "全部",
+  "settings-cloth-source-filter-tooltip": "在服装九宫格左侧显示 BC / ECHO / SCE 来源按钮。点击按钮会隐藏该来源的服装（图标变灰并画上斜线），再次点击即可恢复；若所有来源都被隐藏，会自动恢复为不过滤。只有当前部位存在该来源的服装时才会出现对应按钮。",
   "cloth-source-bc": "BC 原版",
   "cloth-source-echo": "ECHO 服装",
   "cloth-source-sce": "SCE 服装"

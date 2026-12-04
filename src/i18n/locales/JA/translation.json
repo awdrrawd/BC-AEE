@@ -583,8 +583,7 @@
   "settings-cloth-wheel-paging": "服グリッドをホイールでページ送り",
   "settings-cloth-wheel-paging-tooltip": "服の選択グリッド上でマウスホイールを回すと、ページを切り替えられます。",
   "settings-cloth-source-filter": "服の入手元フィルターボタン",
-  "settings-cloth-source-filter-tooltip": "服グリッドの横に ALL / BC / ECHO / SCE のフィルターボタンを表示します。現在のグループにその入手元の服がある場合のみボタンが表示されます。",
-  "cloth-source-all": "すべて",
+  "settings-cloth-source-filter-tooltip": "服グリッドの横に BC / ECHO / SCE の入手元ボタンを表示します。ボタンを押すとその入手元の服が非表示になり（アイコンがグレーになり斜線が引かれます）、もう一度押すと再表示されます。すべての入手元が非表示になった場合はフィルターが解除されます。現在のグループにその入手元の服がある場合のみボタンが表示されます。",
   "cloth-source-bc": "BC 標準",
   "cloth-source-echo": "ECHO の服",
   "cloth-source-sce": "SCE の服"

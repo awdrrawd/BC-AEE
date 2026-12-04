@@ -1,6 +1,5 @@
 import {settings} from '@/core/settings';
 import {t} from '@/i18n/i18n';
-import {readUiTheme} from '@/core/theme';
 import {GAME_ICONS, SCE_BADGE_ICON} from '@/components/icons/iconSources';
 import {ECHO_BURGER_DATAURL, SOURCE_FALLBACK_EMOJI} from '@/components/icons/clothSourceIcons';
 import {VANILLA_CLOTH_ASSETS} from '@/core/vanillaClothAssets';
@@ -13,15 +12,30 @@ import {VANILLA_CLOTH_ASSETS} from '@/core/vanillaClothAssets';
  * aligned. Buttons only appear for sources that really have clothing in the
  * current group (and only when at least two sources compete), so with no mods
  * the grid is exactly BC's.
+ *
+ * Every source button starts plain (its clothing is shown). Pressing one greys
+ * its icon, crosses it out with a diagonal line and hides that source; pressing
+ * it again shows it again. Hiding every source of a group is not a valid filter, so it falls back
+ * to no filter at all.
  */
 export type ClothSource = 'bc' | 'echo' | 'sce';
-export type ClothSourceFilter = 'all' | ClothSource;
 
 const BUTTON_X = 1160;
 const BUTTON_SIZE = 80;
-const BUTTON_BOTTOM_Y = 910;
+/** The last (lowest) button always sits here; the rest stack above it, so a new source goes below the others. */
+const BUTTON_LAST_Y = 910;
 const BUTTON_PITCH = 90;
+/** Top to bottom. A new mod is appended after SCE. */
 const SOURCE_ORDER: readonly ClothSource[] = ['bc', 'echo', 'sce'];
+/** Inset and width of the diagonal strike drawn over a hidden source's button. */
+const STRIKE_INSET = 8;
+const STRIKE_WIDTH = 6;
+/** BC draws a button's icon this far inside the button; the greyed icon is placed the same way. */
+const ICON_INSET = 2;
+/** How a hidden source's icon is drawn: no colour, and faded where the browser cannot remove colour. */
+const HIDDEN_ICON_FILTER = 'grayscale(100%)';
+const HIDDEN_ICON_ALPHA = 0.55;
+const HIDDEN_TEXT_COLOR = '#9e9e9e';
 const PRESENCE_TTL_MS = 1000;
 
 const ECHO_MOD_NAME = '服装拓展';
@@ -55,12 +69,13 @@ type Counts = Record<ClothSource, number>;
 
 const vanillaSets = new Map<string, Set<string>>();
 const sourceGroups = new Map<string, string>();
-let filter: ClothSourceFilter = 'all';
+/** Sources the player switched off. Empty means no filter. */
+const hidden = new Set<ClothSource>();
 let presence = {at: 0, sce: false, echo: false, sceReady: false, sig: ''};
 let classCache = new WeakMap<Asset, ClothSource | null>();
 let classCacheSig = '';
 let countsCache: {ref: unknown; length: number; group: string; sig: string; counts: Counts} | null = null;
-let filteredCache: {ref: unknown; length: number; filter: ClothSourceFilter; sig: string; result: DialogInventoryItem[]} | null = null;
+let filteredCache: {ref: unknown; length: number; hidden: string; sig: string; result: DialogInventoryItem[]} | null = null;
 
 function modLoaded(name: string): boolean {
   try {
@@ -182,29 +197,39 @@ function barSources(): ClothSource[] | null {
   if (!CharacterAppearanceSelection || !CharacterAppearanceSelectedGroup) return null;
   if (!settings.clothSourceFilterBar.get()) {
     // Feature switched off while a filter was active: hand the full list back.
-    if (filter !== 'all') setClothSourceFilter('all');
+    clearHidden();
     return null;
   }
   const sources = availableSources();
   if (sources.length < 2) {
     // Nothing left to choose between (e.g. another group): never leave a hidden filter on.
-    if (filter !== 'all') setClothSourceFilter('all');
+    clearHidden();
     return null;
   }
   return sources;
 }
 
-export function getClothSourceFilter(): ClothSourceFilter {
-  return filter;
+/** The sources currently switched off, in button order. */
+export function getHiddenClothSources(): ClothSource[] {
+  return SOURCE_ORDER.filter(source => hidden.has(source));
+}
+
+function hiddenKey(): string {
+  return getHiddenClothSources().join(',');
 }
 
 export function filterClothInventory(list: DialogInventoryItem[]): DialogInventoryItem[] {
-  if (filter === 'all' || !settings.clothSourceFilterBar.get() || !inClothGridMode()) return list;
+  if (hidden.size === 0 || !settings.clothSourceFilterBar.get() || !inClothGridMode()) return list;
   const sig = readPresence().sig;
+  const key = hiddenKey();
   if (filteredCache && filteredCache.ref === list && filteredCache.length === list.length
-    && filteredCache.filter === filter && filteredCache.sig === sig) return filteredCache.result;
-  const result = list.filter(item => classify(item) === filter);
-  filteredCache = {ref: list, length: list.length, filter, sig, result};
+    && filteredCache.hidden === key && filteredCache.sig === sig) return filteredCache.result;
+  // Clothing from a source without a button (e.g. another mod's) is never filtered out.
+  const result = list.filter(item => {
+    const source = classify(item);
+    return source === null || !hidden.has(source);
+  });
+  filteredCache = {ref: list, length: list.length, hidden: key, sig, result};
   return result;
 }
 
@@ -217,21 +242,40 @@ function rebuildGrid() {
   AppearanceMenuBuild(character, group);
 }
 
-export function setClothSourceFilter(next: ClothSourceFilter) {
-  if (filter === next) return;
-  filter = next;
+/** Back to no filter, rebuilding the grid when it was on screen with a filter applied. */
+function clearHidden() {
+  if (hidden.size === 0) return;
+  hidden.clear();
   filteredCache = null;
   if (inClothGridMode()) rebuildGrid();
 }
 
-/** Back to ALL without touching BC state (used when the grid is not on screen). */
+/**
+ * Hiding every source of the group would leave an empty grid, so that is not a
+ * valid filter: it goes back to showing everything.
+ */
+function allSourcesHidden(sources: readonly ClothSource[]): boolean {
+  return hidden.size > 0 && sources.every(source => hidden.has(source));
+}
+
+/** Switches one source off or on again; hiding the last visible source returns to no filter. */
+export function toggleClothSource(source: ClothSource) {
+  if (hidden.has(source)) hidden.delete(source);
+  else hidden.add(source);
+  filteredCache = null;
+  const sources = barSources();
+  if (sources && allSourcesHidden(sources)) hidden.clear();
+  if (inClothGridMode()) rebuildGrid();
+}
+
+/** Back to no filter without touching BC state (used when the grid is not on screen). */
 export function resetClothSourceFilter() {
-  filter = 'all';
+  hidden.clear();
   filteredCache = null;
 }
 
 interface BarButton {
-  id: ClothSourceFilter;
+  id: ClothSource;
   x: number;
   y: number;
 }
@@ -239,10 +283,10 @@ interface BarButton {
 function layoutBar(): BarButton[] | null {
   const sources = barSources();
   if (!sources) return null;
-  if (filter !== 'all' && !sources.includes(filter)) setClothSourceFilter('all');
-  const ids: ClothSourceFilter[] = ['all', ...sources];
-  // Bottom-up: ALL sits at the lowest slot, the rest stack above it with no gaps.
-  return ids.map((id, index) => ({id, x: BUTTON_X, y: BUTTON_BOTTOM_Y - index * BUTTON_PITCH}));
+  if (allSourcesHidden(sources)) clearHidden();
+  // Top-down in source order; the last button is pinned at BUTTON_LAST_Y and the others stack above it.
+  const last = sources.length - 1;
+  return sources.map((id, index) => ({id, x: BUTTON_X, y: BUTTON_LAST_Y - (last - index) * BUTTON_PITCH}));
 }
 
 function sceIcon(): string | null {
@@ -257,25 +301,49 @@ function sourceIcon(id: ClothSource): string | null {
   return sceIcon();
 }
 
-function tooltip(id: ClothSourceFilter): string {
+function tooltip(id: ClothSource): string {
   return t(`cloth-source-${id}`);
+}
+
+/** A diagonal line from the button's top-left to its bottom-right corner: this source is filtered out. */
+function drawStrike(x: number, y: number) {
+  MainCanvas.save();
+  MainCanvas.beginPath();
+  MainCanvas.moveTo(x + STRIKE_INSET, y + STRIKE_INSET);
+  MainCanvas.lineTo(x + BUTTON_SIZE - STRIKE_INSET, y + BUTTON_SIZE - STRIKE_INSET);
+  MainCanvas.lineCap = 'round';
+  MainCanvas.lineWidth = STRIKE_WIDTH;
+  MainCanvas.strokeStyle = '#d32f2f';
+  MainCanvas.stroke();
+  MainCanvas.restore();
+}
+
+/**
+ * The icon of a hidden source, without its colours. The canvas filter greys it where supported;
+ * the fade alone still marks it as off in a browser without canvas filters.
+ */
+function drawGreyIcon(icon: string, x: number, y: number) {
+  MainCanvas.save();
+  MainCanvas.filter = HIDDEN_ICON_FILTER;
+  MainCanvas.globalAlpha = HIDDEN_ICON_ALPHA;
+  DrawImageResize(icon, x + ICON_INSET, y + ICON_INSET, BUTTON_SIZE - ICON_INSET * 2, BUTTON_SIZE - ICON_INSET * 2);
+  MainCanvas.restore();
 }
 
 export function drawClothSourceFilterBar() {
   const buttons = layoutBar();
   if (!buttons) return;
-  const accent = readUiTheme().accent;
   for (const button of buttons) {
-    const selected = button.id === filter;
-    const color = selected ? accent : 'White';
-    const icon = button.id === 'all' ? null : sourceIcon(button.id);
-    DrawButton(button.x, button.y, BUTTON_SIZE, BUTTON_SIZE, '', color, icon ?? '', tooltip(button.id));
-    if (button.id === 'all') {
-      DrawTextFit('ALL', button.x + BUTTON_SIZE / 2, button.y + BUTTON_SIZE / 2 + 2, BUTTON_SIZE - 10, '#000000');
-    } else if (!icon) {
+    const isHidden = hidden.has(button.id);
+    const icon = sourceIcon(button.id);
+    // A hidden source's icon is drawn by us (greyed), so BC's own button gets none.
+    DrawButton(button.x, button.y, BUTTON_SIZE, BUTTON_SIZE, '', 'White', isHidden ? '' : icon ?? '', tooltip(button.id));
+    if (isHidden && icon) drawGreyIcon(icon, button.x, button.y);
+    if (!icon) {
       DrawTextFit(SOURCE_FALLBACK_EMOJI[button.id as 'echo' | 'sce'] ?? button.id.toUpperCase(),
-        button.x + BUTTON_SIZE / 2, button.y + BUTTON_SIZE / 2 + 2, BUTTON_SIZE - 20, '#000000');
+        button.x + BUTTON_SIZE / 2, button.y + BUTTON_SIZE / 2 + 2, BUTTON_SIZE - 20, isHidden ? HIDDEN_TEXT_COLOR : '#000000');
     }
+    if (isHidden) drawStrike(button.x, button.y);
   }
 }
 
@@ -284,7 +352,7 @@ export function handleClothSourceFilterClick(): boolean {
   if (!buttons) return false;
   const hit = buttons.find(button => MouseIn(button.x, button.y, BUTTON_SIZE, BUTTON_SIZE));
   if (!hit) return false;
-  setClothSourceFilter(hit.id);
+  toggleClothSource(hit.id);
   return true;
 }
 

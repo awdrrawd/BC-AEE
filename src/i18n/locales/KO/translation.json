@@ -583,8 +583,7 @@
   "settings-cloth-wheel-paging": "옷 그리드 휠 페이지 넘기기",
   "settings-cloth-wheel-paging-tooltip": "옷 선택 그리드 위에서 마우스 휠을 굴려 페이지를 넘깁니다.",
   "settings-cloth-source-filter": "옷 출처 필터 버튼",
-  "settings-cloth-source-filter-tooltip": "옷 그리드 옆에 전체 / BC / ECHO / SCE 필터 버튼을 표시합니다. 현재 그룹에 해당 출처의 옷이 있을 때만 버튼이 나타납니다.",
-  "cloth-source-all": "전체",
+  "settings-cloth-source-filter-tooltip": "옷 그리드 옆에 BC / ECHO / SCE 출처 버튼을 표시합니다. 버튼을 누르면 해당 출처의 옷이 숨겨지고(아이콘이 회색으로 바뀌고 사선이 그어집니다), 다시 누르면 다시 표시됩니다. 모든 출처가 숨겨지면 필터가 해제됩니다. 현재 그룹에 해당 출처의 옷이 있을 때만 버튼이 나타납니다.",
   "cloth-source-bc": "BC 기본",
   "cloth-source-echo": "ECHO 의상",
   "cloth-source-sce": "SCE 의상"

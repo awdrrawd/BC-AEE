@@ -583,8 +583,7 @@
   "settings-cloth-wheel-paging": "Rueda del ratón para pasar página en la cuadrícula de ropa",
   "settings-cloth-wheel-paging-tooltip": "En la cuadrícula de selección de ropa, usa la rueda del ratón sobre la cuadrícula para cambiar de página.",
   "settings-cloth-source-filter": "Botones de filtro por origen de la ropa",
-  "settings-cloth-source-filter-tooltip": "Muestra los botones de filtro TODO / BC / ECHO / SCE junto a la cuadrícula de ropa. Un botón solo aparece si hay ropa de ese origen en el grupo actual.",
-  "cloth-source-all": "Todo",
+  "settings-cloth-source-filter-tooltip": "Muestra los botones de origen BC / ECHO / SCE junto a la cuadrícula de ropa. Al pulsar un botón se oculta la ropa de ese origen (su icono se vuelve gris y aparece tachado); al pulsarlo de nuevo se vuelve a mostrar. Si se ocultan todos los orígenes, el filtro se desactiva. Un botón solo aparece si hay ropa de ese origen en el grupo actual.",
   "cloth-source-bc": "BC original",
   "cloth-source-echo": "Ropa de ECHO",
   "cloth-source-sce": "Ropa de SCE"

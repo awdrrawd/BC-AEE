@@ -15,6 +15,7 @@ const deps = {
   '@/core/context': {syncCurrentContext() {}},
   '@/core/appearanceScreenMachine': {observeAppearanceScreenState: value => value, updateAppearanceScreenState() {}},
   '@/controllers/uiController': {applyLscgLayersVisibility() {}},
+  '@/util/layerLabels': {retainItemColorNameCaches() {}},
 };
 const context = vm.createContext({
   exports: {}, require: name => deps[name] ?? {}, console,

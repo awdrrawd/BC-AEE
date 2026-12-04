@@ -5,6 +5,7 @@ import {getState} from '@/core/store';
 import {syncCurrentContext} from '@/core/context';
 import {getCanvasRect, getCurrentItem, getEditableParts, getLayerColor, getLayerDisplayName, getLayerGroupMembers, getOpacity} from '@/core/bc';
 import {observeAppearanceScreenState, updateAppearanceScreenState} from '@/core/appearanceScreenMachine';
+import {retainItemColorNameCaches} from '@/util/layerLabels';
 import {
   applyLscgLayersVisibility,
   closeColorPicker,
@@ -58,8 +59,11 @@ export function installItemColorHooks() {
     runtime.itemColorItem = args[1];
     runtime.itemColorDirty = false;
     const result = observeAppearanceScreenState(next(args));
+    // Echo writes its layer names into the caches created by this call; keep them for pages that run outside the colour screen.
+    retainItemColorNameCaches();
     syncCurrentContext();
     Promise.resolve(result).then(() => {
+      retainItemColorNameCaches();
       updateAppearanceScreenState();
       applyLscgLayersVisibility();
       window.setTimeout(syncCurrentContext, 300);

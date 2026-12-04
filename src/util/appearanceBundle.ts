@@ -7,7 +7,7 @@ export function bundleAppearance(items: readonly Item[]): ItemBundle[] {
 }
 
 // Every lock-related field BC stores on an item's Property (see ItemProperties "Lock properties").
-const LOCK_PROPERTY_KEYS = [
+export const LOCK_PROPERTY_KEYS = [
   'LockedBy', 'LockMemberNumber', 'LockMemberName', 'LockMessage',
   'Password', 'LockPickSeed', 'CombinationNumber', 'MemberNumberListKeys',
   'Hint', 'LockSet', 'RemoveItem', 'RemoveOnUnlock', 'ShowTimer',

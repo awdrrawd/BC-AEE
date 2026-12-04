@@ -18,6 +18,7 @@ const dependencies = {
   '@/core/store': {getState: () => state},
   '@/core/settings': {settings: {hoverOutlinePanel: {get: () => true}, appearancePick: {get: () => true}}},
   '@/core/bc': {getCurrentCharacter: () => character},
+  '@/core/appearanceScreenMachine': {isAppearanceClothGridPhase: () => false},
 };
 const exports = {};
 const source = fs.readFileSync(new URL('../src/controllers/appearancePickerController.ts', import.meta.url), 'utf8')

@@ -579,5 +579,13 @@
   "wardrobe-opacity-repair": "잘못된 불투명도 값 복구",
   "wardrobe-opacity-none": "이 옷장에서 잘못된 불투명도 값이 발견되지 않았습니다.",
   "wardrobe-opacity-confirm": "옷장 백업을 내보낸 뒤 불투명도에 잘못된 값이 있는 아이템 {{n}}개를 복구할까요? 잘못된 항목은 각 레이어의 기본값으로 되돌리고 올바른 값은 유지합니다.",
-  "wardrobe-opacity-done": "불투명도를 복구하고 옷장을 저장했습니다. 다운로드한 백업을 보관하세요."
+  "wardrobe-opacity-done": "불투명도를 복구하고 옷장을 저장했습니다. 다운로드한 백업을 보관하세요.",
+  "settings-cloth-wheel-paging": "옷 그리드 휠 페이지 넘기기",
+  "settings-cloth-wheel-paging-tooltip": "옷 선택 그리드 위에서 마우스 휠을 굴려 페이지를 넘깁니다.",
+  "settings-cloth-source-filter": "옷 출처 필터 버튼",
+  "settings-cloth-source-filter-tooltip": "옷 그리드 옆에 전체 / BC / ECHO / SCE 필터 버튼을 표시합니다. 현재 그룹에 해당 출처의 옷이 있을 때만 버튼이 나타납니다.",
+  "cloth-source-all": "전체",
+  "cloth-source-bc": "BC 기본",
+  "cloth-source-echo": "ECHO 의상",
+  "cloth-source-sce": "SCE 의상"
 }

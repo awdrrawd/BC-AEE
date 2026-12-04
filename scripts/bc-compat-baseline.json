@@ -14,6 +14,10 @@
       "hash": "36C1EF87",
       "file": "Screens/Character/Appearance/Appearance.js"
     },
+    "AppearanceInventoryBuild": {
+      "hash": "85E5727B",
+      "file": "Screens/Character/Appearance/Appearance.js"
+    },
     "AppearanceItemColor": {
       "hash": "9AE1C6B8",
       "file": "Screens/Character/Appearance/Appearance.js"

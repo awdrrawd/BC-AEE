@@ -579,5 +579,13 @@
   "wardrobe-opacity-repair": "Réparer les valeurs d'opacité invalides",
   "wardrobe-opacity-none": "Aucune valeur d'opacité invalide n'a été trouvée dans cette garde-robe.",
   "wardrobe-opacity-confirm": "Exporter une sauvegarde de la garde-robe, puis réparer {{n}} objets dont l'opacité contient des valeurs invalides ? Les entrées invalides reviennent à la valeur par défaut de chaque calque ; les valeurs valides sont conservées.",
-  "wardrobe-opacity-done": "Opacité réparée et garde-robe enregistrée. Conservez la sauvegarde téléchargée."
+  "wardrobe-opacity-done": "Opacité réparée et garde-robe enregistrée. Conservez la sauvegarde téléchargée.",
+  "settings-cloth-wheel-paging": "Molette pour changer de page dans la grille de vêtements",
+  "settings-cloth-wheel-paging-tooltip": "Dans la grille de sélection des vêtements, utilisez la molette de la souris au-dessus de la grille pour changer de page.",
+  "settings-cloth-source-filter": "Boutons de filtre par source de vêtements",
+  "settings-cloth-source-filter-tooltip": "Affiche les boutons de filtre TOUT / BC / ECHO / SCE à côté de la grille de vêtements. Un bouton n'apparaît que s'il existe des vêtements de cette source dans le groupe actuel.",
+  "cloth-source-all": "Tout",
+  "cloth-source-bc": "BC d'origine",
+  "cloth-source-echo": "Vêtements ECHO",
+  "cloth-source-sce": "Vêtements SCE"
 }

@@ -28,6 +28,12 @@ import {
   updateAppearanceScreenState,
 } from '@/core/appearanceScreenMachine';
 import {settings} from '@/core/settings';
+import {
+  drawClothSourceFilterBar,
+  filterClothInventory,
+  handleClothSourceFilterClick,
+  resetClothSourceFilter,
+} from '@/controllers/clothSourceFilterController';
 import {syncCurrentContext} from '@/core/context';
 import {getViewSettings} from '@/core/viewSettings';
 import {
@@ -36,6 +42,7 @@ import {
   commitAppearancePickerFrame,
   drawAppearancePickerOutline,
   handleAppearancePickerClick,
+  invalidateAppearancePicker,
   isLayerPickerLabelPoint,
 } from '@/controllers/appearancePickerController';
 
@@ -85,6 +92,18 @@ export function installAppearanceHooks() {
     if (shouldShowAppearanceViewControl()) setCharControlVisible(true);
     else setCharControlVisible(false);
 
+    // The source filter belongs to one group's grid: coming back to the group
+    // list or leaving the screen resets it. Opening an item or colour panel
+    // from the grid does not.
+    if (transition.leftAppearance || transition.enteredAppearance
+      || (transition.phaseChanged && transition.current.phase === 'groups')) {
+      resetClothSourceFilter();
+    }
+
+    if (transition.phaseChanged && transition.previous.phase === 'cloth') {
+      invalidateAppearancePicker();
+    }
+
     if (transition.leftAppearance) {
       removeBgHook();
       stopHoverCharHighlight();
@@ -111,6 +130,12 @@ export function installAppearanceHooks() {
     }
 
     syncAfterBcRender();
+  });
+
+  // BC's grid drawing, paging, clicks and preview characters all read this one
+  // list, so filtering it here keeps them consistent (and stacks with BC's search).
+  bcAeeModSdk.hookFunction('AppearanceInventoryBuild', 0, (args, next) => {
+    return filterClothInventory(next(args));
   });
 
   bcAeeModSdk.hookFunction('CharacterAppearanceVisible', 1, (args, next) => {
@@ -227,6 +252,7 @@ export function installAppearanceHooks() {
       updateAppearanceScreenState();
       drawAboveGridIfNeeded();
       drawGroupCopyPasteButtons();
+      drawClothSourceFilterBar();
       commitAppearancePickerFrame();
       drawAppearancePickerOutline();
       return result;
@@ -345,6 +371,7 @@ export function installAppearanceHooks() {
     // and a preview is never accidentally committed.
     // Restraints also need their pose/effects rebuilt before an extended dialog opens.
     stopHoverTryOn(runtime.hoverTryOnRestraint);
+    if (handleClothSourceFilterClick()) return;
     if (handleAppearancePickerClick()) return;
     return withExpandedEditMouseX(() => withFilteredGroups(() => {
         // Our copy/paste column lives left of BC's row buttons; if it was clicked,
@@ -492,10 +519,12 @@ function handleHoverTryOn() {
 function findHoveredClothItem(): DialogInventoryItem | null {
   let x = 1250;
   let y = 125;
-  const end = Math.min(DialogInventory.length, DialogInventoryOffset + CharacterAppearanceNumClothPerPage);
+  // The grid shows BC's (search- and source-filtered) list, which can be shorter
+  // than DialogInventory, so bound the page by that same list.
+  const inventory = typeof AppearanceInventoryBuild === 'function' ? AppearanceInventoryBuild() : DialogInventory;
+  const end = Math.min(inventory.length, DialogInventoryOffset + CharacterAppearanceNumClothPerPage);
   for (let index = DialogInventoryOffset; index < end; index++) {
     if (MouseX >= x && MouseX < x + 225 && MouseY >= y && MouseY < y + 275) {
-      const inventory = typeof AppearanceInventoryBuild === 'function' ? AppearanceInventoryBuild() : DialogInventory;
       return inventory[index] ?? null;
     }
     x += 250;

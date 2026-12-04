@@ -579,5 +579,13 @@
   "wardrobe-opacity-repair": "Reparar valores de opacidad no válidos",
   "wardrobe-opacity-none": "No se encontraron valores de opacidad no válidos en este armario.",
   "wardrobe-opacity-confirm": "¿Exportar una copia de seguridad del armario y luego reparar {{n}} objetos cuya opacidad contiene valores no válidos? Las entradas no válidas vuelven al valor predeterminado de cada capa; los valores válidos se conservan.",
-  "wardrobe-opacity-done": "Opacidad reparada y armario guardado. Conserva la copia de seguridad descargada."
+  "wardrobe-opacity-done": "Opacidad reparada y armario guardado. Conserva la copia de seguridad descargada.",
+  "settings-cloth-wheel-paging": "Rueda del ratón para pasar página en la cuadrícula de ropa",
+  "settings-cloth-wheel-paging-tooltip": "En la cuadrícula de selección de ropa, usa la rueda del ratón sobre la cuadrícula para cambiar de página.",
+  "settings-cloth-source-filter": "Botones de filtro por origen de la ropa",
+  "settings-cloth-source-filter-tooltip": "Muestra los botones de filtro TODO / BC / ECHO / SCE junto a la cuadrícula de ropa. Un botón solo aparece si hay ropa de ese origen en el grupo actual.",
+  "cloth-source-all": "Todo",
+  "cloth-source-bc": "BC original",
+  "cloth-source-echo": "Ropa de ECHO",
+  "cloth-source-sce": "Ropa de SCE"
 }

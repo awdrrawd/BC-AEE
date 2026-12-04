@@ -100,6 +100,11 @@ export function isAppearanceGroupsPhase() {
   return snapshot.phase === 'groups';
 }
 
+/** The 3x3 clothing grid (also used by permission mode). */
+export function isAppearanceClothGridPhase() {
+  return snapshot.phase === 'cloth' || snapshot.phase === 'permissions';
+}
+
 export function isInAppearanceScreen() {
   return snapshot.inAppearance;
 }

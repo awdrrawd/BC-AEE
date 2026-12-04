@@ -595,5 +595,13 @@
   "wardrobe-setting-sps-tooltip": "Lets you choose SPS as a wardrobe storage source. SPS is online storage that can be read across servers",
   "hide-restraints-tip-off": "Hide restraints: currently shown. Click to hide them in the preview only; they stay worn, and saving and leaving are unaffected",
   "hide-restraints-tip-on": "Hide restraints: hidden in the preview (still worn). Click to show them again",
-  "layer-manager-toolbar-tooltip": "Layer manager: lists every drawing layer on this character, sorted by priority. Search, filter, and adjust each layer's priority directly"
+  "layer-manager-toolbar-tooltip": "Layer manager: lists every drawing layer on this character, sorted by priority. Search, filter, and adjust each layer's priority directly",
+  "settings-cloth-wheel-paging": "Clothing grid: scroll wheel to turn pages",
+  "settings-cloth-wheel-paging-tooltip": "In the clothing selection grid, scroll the mouse wheel over the grid to switch pages.",
+  "settings-cloth-source-filter": "Clothing grid: source filter buttons",
+  "settings-cloth-source-filter-tooltip": "Show ALL / BC / ECHO / SCE filter buttons beside the clothing grid. A button only appears when clothing from that source exists for the current group.",
+  "cloth-source-all": "All",
+  "cloth-source-bc": "BC original",
+  "cloth-source-echo": "ECHO clothing",
+  "cloth-source-sce": "SCE clothing"
 }

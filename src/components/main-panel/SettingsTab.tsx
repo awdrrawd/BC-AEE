@@ -29,6 +29,10 @@ export function SettingsTab() {
                   tooltip={t('settings-enable-copy-paste-tooltip')}/>
       <SettingRow label={t('settings-bc-wheel-scroll')} setting={settings.bcWheelScroll}
                   tooltip={t('settings-bc-wheel-scroll-tooltip')}/>
+      <SettingRow label={t('settings-cloth-wheel-paging')} setting={settings.clothWheelPaging}
+                  tooltip={t('settings-cloth-wheel-paging-tooltip')}/>
+      <SettingRow label={t('settings-cloth-source-filter')} setting={settings.clothSourceFilterBar}
+                  tooltip={t('settings-cloth-source-filter-tooltip')}/>
       <SettingRow label={t('settings-hover-item-highlight')} setting={settings.hoverHighlightChar}
                   tooltip={t('settings-hover-item-highlight-tooltip')}/>
       <SettingRow label={t('settings-hover-panel-outline')} setting={settings.hoverOutlinePanel}

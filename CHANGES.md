@@ -1,5 +1,20 @@
 # 變更說明
 
+## 修復：自由繪圖造成「Invalid appearance update bundle」無限重送（R134）
+
+穿著自由繪圖（ItemCanvas1–3/DrawingBoard）時，主控台會反覆出現
+`Invalid appearance update bundle received. Updating with sanitized appearance.`，並伴隨繪圖卡頓、編輯器按鈕沒反應、
+移除繪圖後又被復原、繪圖與移除狀態輪流閃爍。
+
+- **原因**：R134 的 `ExtendedItemInit()` 先跑 `ItemPropertiesValidate()`（只保留 PropertyData 欄位），再跑 NOARCH `Init()`。
+  `Init()` 會把所有 `=== undefined` 的 baseline 欄位補回並回報「有更新」，`ValidationSanitizeProperties()` 因而把整份外觀判為無效。
+  相容 hook 之前刻意不還原等於 baseline 的 `CustomDraw: ''` 與 `CustomDrawSPS: null`，所以每個 DrawingBoard 每次載入都被判無效；
+  玩家重送「已修正」的外觀、伺服器回傳、再次判無效，形成迴圈。迴圈中角色外觀物件不斷被重建，
+  編輯 session（需要 `Appearance.includes(session.item)`）因此失效，工具列才會沒有效果。
+- **修復**：`sanitizeFreeDrawProperties` 現在會保留（或補上）`CustomDraw: ''` 與 `CustomDrawSPS: null` 這兩個 baseline 值，
+  不合法的非空內容仍照舊丟棄並回報為無效。
+- 新增回歸測試：重演 `ItemPropertiesValidate` ＋ `NoArch.Init`，確認有／無繪圖、內嵌／SPS 的板子都不會被判為已修改，且重複載入結果穩定。
+
 ## 新增：取色器「恢復預設」按鈕
 
 取色器左側工具列（複製／貼上／滴管）下方新增一顆復原圖示（↺，與左側面板位移／縮放等重設鈕相同）。按下後把目前編輯的顏色與透明度還原成遊戲自己的預設，

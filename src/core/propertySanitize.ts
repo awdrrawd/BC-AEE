@@ -105,14 +105,26 @@ const FREE_DRAW_PRIORITY: [number, number] = [0, 99];
  * ItemPropertiesValidate() drops them (no PropertyData entry), after which the NOARCH Init resets the
  * board to its baseline, i.e. the drawing is gone. Returns only values that pass validation; the source
  * may be another player's appearance data.
+ *
+ * The baseline values themselves ('' for CustomDraw, null for CustomDrawSPS) MUST be returned too. BC's
+ * NoArch.Init() re-adds every baseline key whose value is `=== undefined` and then reports "properties
+ * updated". ValidationSanitizeProperties() turns that report into "invalid appearance update", so a
+ * board whose baseline-valued keys were dropped is flagged on every single appearance load. The player
+ * then re-pushes the sanitized appearance, the server echoes it back, and the loop repeats forever
+ * (flicker, editor session invalidated, removals reverted). Invalid non-empty values are still dropped.
  */
 export function sanitizeFreeDrawProperties(source: unknown, deps: FreeDrawRestoreDeps): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (!isPlainObject(source)) return out;
-  if (typeof source.CustomDraw === 'string' && source.CustomDraw && deps.isDrawSource(source.CustomDraw)) {
-    out.CustomDraw = source.CustomDraw;
+  const draw = source.CustomDraw;
+  if (typeof draw === 'string' && draw && deps.isDrawSource(draw)) {
+    out.CustomDraw = draw;
+  } else if (draw === undefined || draw === null || draw === '') {
+    out.CustomDraw = ''; // baseline value: keeps NoArch.Init() from reporting a bogus update
   }
-  if (source.CustomDrawSPS != null) {
+  if (source.CustomDrawSPS == null) {
+    out.CustomDrawSPS = null; // baseline value, see above
+  } else {
     const ref = isPlainObject(source.CustomDrawSPS) ? deps.readSpsRef(source) : null;
     if (ref) out.CustomDrawSPS = {...ref};
   }

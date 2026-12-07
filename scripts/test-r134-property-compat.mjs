@@ -70,13 +70,19 @@ const goodRef = {o: 7, s: 0, r: 'a'.repeat(64), m: 'image/png', u: 'x'};
   assert.deepEqual(plain(kept), {CustomDraw: 'OK:abc', CustomDrawSPS: goodRef, OffsetX: -12.5, OffsetY: 40, MaskPriority: 55});
   assert.notEqual(kept.CustomDrawSPS, board.CustomDrawSPS, 'SPS reference is a copy');
 
-  assert.deepEqual(plain(sanitizeFreeDrawProperties({CustomDraw: 'http://evil/x.png', OffsetX: '5', OffsetY: Infinity, MaskPriority: 100}, drawDeps)), {},
-    'foreign URL, non-numbers and out-of-range priority are dropped');
-  assert.deepEqual(plain(sanitizeFreeDrawProperties({CustomDraw: 'OK:x'.padEnd(10), MaskPriority: 1.5, OffsetX: 99999}, drawDeps)), {CustomDraw: 'OK:x'.padEnd(10)});
-  assert.deepEqual(plain(sanitizeFreeDrawProperties({CustomDrawSPS: 'str'}, drawDeps)), {});
-  assert.deepEqual(plain(sanitizeFreeDrawProperties({CustomDrawSPS: {o: -1, r: 'zz'}}, drawDeps)), {});
+  assert.deepEqual(plain(sanitizeFreeDrawProperties({CustomDraw: 'http://evil/x.png', OffsetX: '5', OffsetY: Infinity, MaskPriority: 100}, drawDeps)), {CustomDrawSPS: null},
+    'foreign URL, non-numbers and out-of-range priority are dropped (only the baseline SPS value remains)');
+  assert.deepEqual(plain(sanitizeFreeDrawProperties({CustomDraw: 'OK:x'.padEnd(10), MaskPriority: 1.5, OffsetX: 99999}, drawDeps)), {CustomDraw: 'OK:x'.padEnd(10), CustomDrawSPS: null});
+  assert.deepEqual(plain(sanitizeFreeDrawProperties({CustomDrawSPS: 'str'}, drawDeps)), {CustomDraw: ''});
+  assert.deepEqual(plain(sanitizeFreeDrawProperties({CustomDrawSPS: {o: -1, r: 'zz'}}, drawDeps)), {CustomDraw: ''});
   assert.deepEqual(plain(sanitizeFreeDrawProperties(null, drawDeps)), {});
-  assert.deepEqual(plain(sanitizeFreeDrawProperties({CustomDraw: ''}, drawDeps)), {}, 'empty drawing is not restored (baseline already is empty)');
+  // Regression: BC's NoArch.Init() re-adds every baseline key that is `=== undefined` and reports an update,
+  // which ValidationSanitizeProperties() treats as an invalid bundle (endless re-push loop). The baseline
+  // values must therefore survive validation.
+  assert.deepEqual(plain(sanitizeFreeDrawProperties({CustomDraw: ''}, drawDeps)), {CustomDraw: '', CustomDrawSPS: null}, 'baseline-valued fields are kept');
+  assert.deepEqual(plain(sanitizeFreeDrawProperties({}, drawDeps)), {CustomDraw: '', CustomDrawSPS: null}, 'missing fields resolve to the baseline');
+  assert.deepEqual(plain(sanitizeFreeDrawProperties({CustomDraw: 'OK:abc', CustomDrawSPS: null}, drawDeps)), {CustomDraw: 'OK:abc', CustomDrawSPS: null}, 'embedded drawing keeps a null SPS baseline');
+  assert.deepEqual(plain(sanitizeFreeDrawProperties({CustomDraw: '', CustomDrawSPS: goodRef}, drawDeps)), {CustomDraw: '', CustomDrawSPS: goodRef}, 'SPS drawing keeps an empty embedded baseline');
 }
 
 // ------------------------------------------------------------------ hook
@@ -137,10 +143,50 @@ function install() {
   assert.deepEqual(plain(fn([board, {Name: 'Other', Group: {Name: 'ItemCanvas1'}}], dropped).value), {TranslationX: 1});
   // Hostile payload on our asset: nothing unsafe is restored.
   const hostile = fn([{CustomDraw: 'http://evil/x.png', OffsetX: 'a', MaskPriority: 500}, asset('ItemCanvas1')], dropped);
-  assert.deepEqual(plain(hostile.value), {TranslationX: 1});
+  assert.deepEqual(plain(hostile.value), {TranslationX: 1, CustomDrawSPS: null});
   // BC already kept a value: not overwritten.
   const kept = fn([board, asset('ItemCanvas1')], () => ({value: {OffsetX: 99}}));
   assert.equal(kept.value.OffsetX, 99);
   assert.doesNotThrow(() => fn([board, undefined], dropped));
+}
+// End-to-end regression of the "Invalid appearance update bundle" loop: replay R134's
+// ExtendedItemInit() = ItemPropertiesValidate() + NoArch.Init() for a DrawingBoard. Init() re-adds each
+// baseline key that is `=== undefined` and returns true; ValidationSanitizeProperties() then flags the
+// whole appearance as invalid, the player re-pushes it, the server echoes it back, and so on forever.
+{
+  const {fn} = install().get('ItemPropertiesValidate');
+  const asset = {Name: 'DrawingBoard', Group: {Name: 'ItemCanvas1', Family: 'Female3DCG'}};
+  const baseline = {CustomDraw: '', CustomDrawSPS: null, OffsetX: 0, OffsetY: 0, MaskPriority: 99};
+  // BC only keeps PropertyData fields; AEE's fields are gone after the native validation.
+  const bcValidate = () => ({value: {}, status: 'ok', errorDescriptions: {}});
+  const extendedItemInit = property => {
+    const value = fn([property, asset], bcValidate).value;
+    let update = false;
+    for (const [name, v] of Object.entries(baseline)) {
+      if (value[name] === undefined) { update = true; value[name] = v; }
+    }
+    return {update, value};
+  };
+
+  const states = {
+    'empty board': {},
+    'baseline board': {...baseline},
+    'embedded drawing': {...baseline, CustomDraw: 'OK:abc'},
+    'SPS drawing': {...baseline, CustomDrawSPS: goodRef},
+    'moved board': {...baseline, CustomDraw: 'OK:abc', OffsetX: 12, OffsetY: -8, MaskPriority: 40},
+  };
+  for (const [label, property] of Object.entries(states)) {
+    // A never-initialized board ({}) legitimately gets its offsets/priority filled in once; every board that
+    // already carries the baseline keys, and any board that was initialized before, must stay "unmodified".
+    const first = extendedItemInit(property);
+    if (label !== 'empty board') assert.equal(first.update, false, `${label}: a valid board must not be reported as modified`);
+    const second = extendedItemInit(first.value);
+    assert.equal(second.update, false, `${label}: an initialized board must not be reported as modified again`);
+    assert.deepEqual(plain(second.value), plain(first.value), `${label}: stable across loads`);
+  }
+  // A genuinely invalid drawing is still reported once, then settles on the sanitized board.
+  const hostile = extendedItemInit({...baseline, CustomDraw: 'http://evil/x.png'});
+  assert.equal(hostile.update, true, 'hostile CustomDraw is still reported as invalid');
+  assert.equal(extendedItemInit(hostile.value).update, false, 'and the sanitized board is stable afterwards');
 }
 console.log('r134 property compat: ok');

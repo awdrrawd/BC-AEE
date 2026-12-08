@@ -38,7 +38,7 @@
 
 ### 尚未處理
 
-1. **`i18n/flags-engine.js`**：檔頭標明由 `liko-Plugin-Repository/Plugins/expand/BC_i18n.js` 產生、不可編輯，且不受 ESLint 檢查。其中兩處空的 `.catch(() => {})`（約 106、158 行）與 `get`／`status`／`ensure` 的吞錯必須回到上游修正。
+1. **`i18n/flags-engine.js`**：AEE 自行維護（檔頭過去誤標為上游產生，已更正）。旗幟圖片載入失敗的兩處空 `.catch(() => {})` 已改為每種原因只警告一次；`get`／`status` 對不支援國家的 `catch` 屬於預期情況，保留。此檔不受 ESLint 檢查，要擋空 catch 需另外納入規則範圍。
 2. **保留的少數有理由 catch**：`storage.ts` 的 `area()`（存取 `localStorage` 屬性本身會丟錯）、`hiddenArousalHook` 與 `appearanceHooks` 約 450 行（讀取未宣告的 BC 全域）、`bcImageCompat.nowMs`、`library.ts` 的 `peekLibraryPage`（預期的帳號切換錯誤）。尚未實機逐項驗證。
 3. **Hook 吞錯的語意**：`AppearanceRun`、`ItemColorFireExit` 吞掉 `next(args)` 的例外後回傳 `undefined`，可能是 BC 或其他 mod 的錯誤，也可能讓 BC 狀態只做一半。需實機確認哪些情境真的會丟例外，再決定縮小範圍或改成明確的降級處理。
 4. **`readJson` 備份的清理時機**：目前不自動刪除，需決定是否在設定頁提供檢視／清除。儲存原則已記錄於[設定與資料儲存原則](../說明/settings-storage.md)。

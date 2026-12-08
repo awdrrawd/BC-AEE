@@ -1,8 +1,9 @@
 // The only module that touches localStorage. Every caller gets the same behaviour:
 //  - storage that is missing, blocked or full never throws; reads fall back, writes report false;
-//  - JSON that is malformed or has the wrong shape is treated as absent;
+//  - JSON that is malformed or has the wrong shape is treated as absent, with a one-time warning;
 //  - a failed write warns once per key, so lost persistence is visible without flooding the console.
 // Keys are never renamed here: existing users' data lives under them.
+import {reportOnce} from '@/core/reportError';
 
 export const STORAGE_KEYS = {
   settings: 'liko-aee-settings',
@@ -34,7 +35,8 @@ function warnWriteFailure(key: string, error: unknown) {
 export function readText(key: string): string | null {
   try {
     return area()?.getItem(key) ?? null;
-  } catch {
+  } catch (error) {
+    reportOnce(`Could not read "${key}" from localStorage`, error);
     return null;
   }
 }
@@ -68,8 +70,11 @@ export function readJson<T>(key: string, fallback: T, isValid?: (value: unknown)
   if (raw == null) return fallback;
   try {
     const parsed: unknown = JSON.parse(raw);
-    return !isValid || isValid(parsed) ? parsed as T : fallback;
-  } catch {
+    if (!isValid || isValid(parsed)) return parsed as T;
+    reportOnce(`Stored "${key}" has an unexpected shape; using the default`);
+    return fallback;
+  } catch (error) {
+    reportOnce(`Stored "${key}" is not valid JSON; using the default`, error);
     return fallback;
   }
 }

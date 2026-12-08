@@ -9,6 +9,7 @@ import {registerFreeDrawGroups, installFreeDrawCallbacks, syncSlots, cacheDrawAr
 import {settings} from '@/core/settings';
 import {installMaskTranslations} from './translations';
 import {installPeerDetection, isAeeMember} from '@/core/aeePresence';
+import {reportOnce} from '@/core/reportError';
 import {
   SG_MASK_GROUP,
   SG_ASSET,
@@ -72,7 +73,7 @@ function tryHookSanitize(): boolean {
   if (sanitizeHooked) return true;
   if (typeof CommonDrawAppearanceBuild !== 'function') return false;
   bcAeeModSdk.hookFunction('CommonDrawAppearanceBuild', 8, (args, next) => {
-    try { healOrphans(args[0]); } catch { /* never let healing break drawing */ }
+    try { healOrphans(args[0]); } catch (error) { reportOnce('mask: healOrphans', error); }
     return next(args);
   });
   sanitizeHooked = true;
@@ -92,7 +93,7 @@ function reRegisterAfterReload() {
   try {
     for (const name of OUR_GROUP_NAMES) AssetGroupMap.delete(name as unknown as AssetGroupName);
     for (const [g, a] of ourAssetPairs()) AssetMap.delete(`${g}/${a}` as `${AssetGroupName}/${string}`);
-  } catch { /* ignore */ }
+  } catch (error) { reportOnce('mask: purge stale asset maps', error); }
   try {
     registerAll();
     bustMaskTexture();
@@ -148,7 +149,7 @@ function preserveOurItemsAfterSync(C: Character, sourceMember: number, before: I
     preserveRepushPending.add(mn);
     setTimeout(() => {
       preserveRepushPending.delete(mn);
-      try { if (typeof ChatRoomCharacterUpdate === 'function') ChatRoomCharacterUpdate(C); } catch { /* ignore */ }
+      try { if (typeof ChatRoomCharacterUpdate === 'function') ChatRoomCharacterUpdate(C); } catch (error) { reportOnce('mask: re-push ChatRoomCharacterUpdate', error); }
     }, MASK_SYNC_REPUSH_DELAY_MS);
   }
 }
@@ -182,7 +183,7 @@ function tryHookAppearanceSync(): boolean {
           return typeof n === 'string' && OUR_GROUP_NAMES.has(n);
         });
       }
-    } catch { /* ignore */ }
+    } catch (error) { reportOnce('mask: snapshot own items before sync', error); }
     const ret = next(args);
     if (before.length && C && sourceMember != null) {
       try { preserveOurItemsAfterSync(C, sourceMember, before); }

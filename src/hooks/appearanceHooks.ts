@@ -36,6 +36,7 @@ import {
 } from '@/controllers/clothSourceFilterController';
 import {syncCurrentContext} from '@/core/context';
 import {getViewSettings} from '@/core/viewSettings';
+import {reportOnce} from '@/core/reportError';
 import {
   captureAppearanceDraw,
   captureAppearanceImage,
@@ -243,8 +244,7 @@ export function installAppearanceHooks() {
         // Without this guard the throw escapes AppearanceRun entirely and
         // the whole appearance screen dies with an unhandled-error overlay.
         // Swallow it and just skip the rest of this frame's draw instead.
-        console.warn('[AEE] AppearanceRun draw chain threw (suppressed):',
-          error instanceof Error ? error.message : String(error));
+        reportOnce('AppearanceRun draw chain threw', error);
         result = undefined;
       } finally {
         markAppearanceRunEnd();
@@ -405,7 +405,8 @@ export function installAppearanceHooks() {
   bcAeeModSdk.hookFunction('AppearancePreviewCleanup', 0, (args, next) => {
     try {
       return next(args);
-    } catch {
+    } catch (error) {
+      reportOnce('AppearancePreviewCleanup threw; clearing preview characters', error);
       AppearancePreviews = [];
       try {
         Character

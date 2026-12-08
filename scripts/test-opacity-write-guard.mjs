@@ -15,7 +15,8 @@ const context = vm.createContext({
   ItemColorState: null, ItemColorItem: null,
   require: name => name === '@/util/math' ? {clamp}
     : name === '@/core/runtime' ? {runtime: {itemColorItem: null}}
-      : assert.fail(`unexpected import ${name}`),
+      : name === '@/core/reportError' ? {reportOnce() {}}
+        : assert.fail(`unexpected import ${name}`),
 });
 vm.runInContext(source, context);
 const {setLayerOpacityAtIndex} = exports;

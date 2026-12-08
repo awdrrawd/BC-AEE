@@ -6,6 +6,7 @@ import {getViewSettings, getViewSettingsContext} from '@/core/viewSettings';
 import {darken, hexToRgb, rgba} from '@/util/color';
 import {clamp} from '@/util/math';
 import {openColorPicker} from '@/controllers/uiController';
+import {reportOnce} from '@/core/reportError';
 import {
   deleteBackgroundBlob,
   imageFileToWebp,
@@ -118,8 +119,9 @@ export function saveBgAndRefresh() {
   try {
     const character = CharacterAppearanceSelection || (CurrentScreen === 'Crafting' ? CraftingPreview : null);
     if (character) CharacterLoadCanvas?.(character);
-  } catch {
+  } catch (error) {
     // Ignore refresh errors while changing screens.
+    reportOnce('background: refresh canvas', error);
   }
 }
 

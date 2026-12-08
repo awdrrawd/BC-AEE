@@ -10,7 +10,7 @@
 
 - [架構檢查與調整順序](./代改進/architecture-review.md)：模組邊界、循環依賴、資源生命週期與驗證缺口。
 - [dev 分支審查與移植順序](./代改進/dev-review.md)：值得保留的功能、資料遷移風險與分批重作順序。
-- [未完成事項](./代改進/unfinished-items.md)：面板動畫、舊繪圖批次遷移、Blob URL 回收、全域 AccountUpdate 容量保護。
+- [未完成事項](./代改進/unfinished-items.md)：面板動畫、舊繪圖批次遷移、Blob URL 回收、全域 AccountUpdate 容量保護、靜默 catch 與錯誤隱藏。
 
 ## 說明
 

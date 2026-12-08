@@ -1,5 +1,17 @@
 # 變更說明
 
+## 修正：被吞掉的錯誤現在會留下記錄
+
+檢查發現不少 `try/catch` 會把真正的錯誤整個吞掉：AEE 自己的 bug（例如 `TypeError`）和 BC 切換畫面時的暫時性失敗看起來完全一樣，出問題時主控台什麼都沒有。
+本次不改變任何行為，只讓這些錯誤看得見。
+
+- 新增 `src/core/reportError.ts` 的 `reportOnce(label, error)`：保留完整 error 物件（含 stack）；同一個呼叫點最多印 3 則不同訊息，每幀執行的 hook 不會洗版。
+- 原本完全靜默的 catch（BC 畫布重繪、`mask-system` 的 `/* ignore */`、`healOrphans` 等）改為呼叫 `reportOnce`，流程照舊繼續。
+- `AppearanceRun`、`ItemColorFireExit`、`AppearancePreviewCleanup`、`DrawArousalMeter` 的 hook 包裝改記完整 error，不再只記 `message`。
+- `readText`／`readJson`：localStorage 讀取例外、JSON 損毀或形狀不符時仍回傳預設值，但會警告一次並指出是哪個 key。
+- 新增回歸測試 `scripts/test-report-error.mjs`，並更新三個測試的 import 替身。
+- 需要改變行為的項目另列在[未完成事項](docs/代改進/unfinished-items.md#5-靜默-catch-與錯誤隱藏)。
+
 ## 修復：自由繪圖造成「Invalid appearance update bundle」無限重送（R134）
 
 穿著自由繪圖（ItemCanvas1–3/DrawingBoard）時，主控台會反覆出現

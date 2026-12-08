@@ -58,6 +58,23 @@
 - 待在共用人物保存／AccountUpdate 層檢查實際傳輸資料，並回報來源與大小；文件記錄約 180K，實作前應重新核對遊戲限制。
 - 來源：[SPS 自由繪圖](../說明/sps-free-draw.md)。
 
+## 5. 靜默 catch 與錯誤隱藏
+
+2026-12-08 檢查 `src/`（約 163 個 catch、28 個 `.catch(`）。第一批低風險修正已完成：新增 `src/core/reportError.ts` 的 `reportOnce(label, error)`，
+把「無記錄」的吞錯改成吞錯加記錄（完整 error 物件、每個呼叫點最多 3 則不同訊息，不洗版），涵蓋 BC 畫布重繪、`mask-system` 的 `/* ignore */`、
+`AppearanceRun`／`ItemColorFireExit`／`AppearancePreviewCleanup`／`DrawArousalMeter` 的 hook 包裝，以及 `readText`／`readJson`。行為不變，只增加可見性。
+
+以下項目會改變行為或需要實機驗證，尚未處理：
+
+1. **`readJson` 損毀資料備份**：JSON 損毀或形狀不符時目前只警告並回傳預設值，下次寫入仍會覆蓋原資料。需決定是否先把原字串另存一份備份（要定 key 命名與清理時機）。
+2. **`alphaCache` 不快取失敗**（`appearancePickerController.ts`，`catch { result = null }` 之後仍 `alphaCache.set`）：暫時性失敗會被永久快取成「沒有邊界」。直接不快取會讓永久失敗（tainted canvas）每次都重算，需區分 `SecurityError` 與暫時性錯誤再決定。
+3. **`wardrobeMigration.ts` `originalLayerPositions` 的 `catch { return result; }`**：遷移流程把失敗當成正常結束。應改為標成 `conflict` 或中止該槽，需補遷移測試。
+4. **格式嗅探只攔預期錯誤**：`importExportController.ts`（貼上剪貼簿）、`wardrobeFile.ts`、`appearanceBundle.ts` 的 catch 會把任何例外當成「格式不符」。應只攔 `SyntaxError`，其餘記錄或重拋。
+5. **靜默回傳預設值的 catch**：`clothSourceFilterController.ts`、`layeringHideController.ts`、`hooks/wardrobeHooks.ts`、`core/propertySanitize.ts`、`core/bc.ts`（約 102、401 行）、`i18n/flags-engine.js` 等，逐一確認「失敗」與「沒有資料」是否需要區分。
+6. **仍保留的有理由空 catch**：約 25 處有明確理由的註解（指標捕捉已釋放、context 已遺失、畫面切換中等）尚未逐項驗證，`uiController.ts` 約 625／637／658 行的 `AppearanceMenuBuild` 亦同。
+7. **ESLint 規則**：待 5、6 處理完後，啟用 `no-empty` 的 `allowEmptyCatch: false`，並禁止無綁定的 `catch {`，之後空 catch 必須用 `reportOnce` 或寫明理由。現在啟用會讓約 25 處既有空 catch 全部失敗。
+8. **Hook 吞錯的語意**：`AppearanceRun`、`ItemColorFireExit` 吞掉 `next(args)` 的例外後回傳 `undefined`，可能是 BC 或其他 mod 的錯誤，也可能讓 BC 狀態只做一半。需實機確認哪些情境真的會丟例外，再決定縮小範圍或改成明確的降級處理。
+
 ## 持續追蹤與驗證狀態
 
 本清單於 2026-09-02 依 DOCS 彙整，未重新以程式與實機逐項驗證。上游文字變形與 LSCG 面板穩定性移至[相容性追蹤](../持續追蹤/upstream-compatibility.md)；頭髮／五官白名單退場與遊戲內驗收另見[白名單追蹤](../持續追蹤/transform-whitelist.md)。

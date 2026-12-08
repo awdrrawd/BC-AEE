@@ -387,7 +387,7 @@ export async function applyWardrobeMigration(source: WardrobeSource, slots: read
     const snapshots = slots.map(slot => ({index: slot.index, outfit: source.outfitAt(slot.index), name: source.nameAt(slot.index)}));
     for (const slot of slots) source.writeSlot(slot.index, slot.after, slot.name);
     try { if (await source.persist(slots.map(slot => slot.index))) return current(); }
-    catch (error) { console.warn(error); }
+    catch (error) { console.warn('🐈‍⬛ [AEE] Wardrobe migration could not be persisted; rolling the slots back', error); }
     if (!current()) return false;
     for (const snapshot of snapshots) source.writeSlot(snapshot.index, snapshot.outfit, snapshot.name);
     return false;

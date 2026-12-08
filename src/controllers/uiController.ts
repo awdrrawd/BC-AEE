@@ -38,6 +38,7 @@ import {
 import {alignTouchBlocker, hideTouchBlocker, showTouchBlocker} from '@/controllers/dragController';
 import {clamp} from '@/util/math';
 import {clearCanvasGesture, isCanvasGestureActive} from '@/core/editorToolState';
+import {reportOnce} from '@/core/reportError';
 
 type AssetPriority = Asset & { DrawingPriority?: number };
 
@@ -732,8 +733,9 @@ export function startHoverHighlight(item: Item, layerIdx: LayerId) {
       const primary = CharacterAppearanceSelection || runtime.itemColorChar;
       if (primary) CharacterLoadCanvas?.(primary);
       if (runtime.itemColorChar && runtime.itemColorChar !== primary) CharacterLoadCanvas?.(runtime.itemColorChar);
-    } catch {
+    } catch (error) {
       // Ignore transient render errors.
+      reportOnce('hover highlight: refresh canvas', error);
     }
     runtime.hoverHighlightAnimFrame = requestAnimationFrame(animate);
   };
@@ -751,8 +753,9 @@ export function stopHoverHighlight(refresh = false) {
   if (refresh) {
     try {
       CharacterLoadCanvas?.(CharacterAppearanceSelection || runtime.itemColorChar);
-    } catch {
+    } catch (error) {
       // Ignore transient render errors.
+      reportOnce('hover highlight stop: refresh canvas', error);
     }
   }
 }
@@ -841,8 +844,9 @@ export function applyHoverTryOn(
     if (runtime.hoverTryOnRestraint) {
       try {
         CharacterRefresh(character, false, false);
-      } catch {
+      } catch (error) {
         // Ignore transient render errors; the item swap above already succeeded.
+        reportOnce('hover try-on: refresh after leaving group', error);
       }
     }
     runtime.hoverTryOnActive = false;
@@ -912,8 +916,9 @@ export function stopHoverTryOn(redraw = true) {
       try {
         if (runtime.hoverTryOnRestraint) CharacterRefresh(character, false, false);
         else CharacterLoadCanvas(character);
-      } catch {
+      } catch (error) {
         // Ignore transient render errors.
+        reportOnce('stop hover try-on: refresh canvas', error);
       }
     }
   }

@@ -8,6 +8,8 @@ const same = (actual, expected) => assert.equal(JSON.stringify(actual), JSON.str
 
 function load(file, dependencies, globals) {
   const exports = {};
+  // Modules under test get the real reportError (sharing the test console) unless a test stubs it.
+  if (!file.endsWith('reportError.ts')) dependencies = {'@/core/reportError': load('src/core/reportError.ts', {}, globals), ...dependencies};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
   }).outputText, {exports, require: name => dependencies[name] ?? {}, ...globals});
@@ -43,6 +45,25 @@ function fakeStorage(overrides = {}) {
   assert.equal(storage.writeJson('c', circular), false, 'unserialisable values report failure instead of throwing');
 }
 
+// A corrupted or wrongly shaped stored value still falls back, but is no longer silent (once per key).
+{
+  const {lines, console} = logger();
+  const localStorage = fakeStorage();
+  const storage = load('src/core/storage.ts', {}, {localStorage, console});
+  localStorage.data.set('bad', '{oops');
+  assert.equal(storage.readJson('bad', 'd'), 'd');
+  assert.equal(storage.readJson('bad', 'd'), 'd');
+  assert.equal(lines.warn.length, 1, 'malformed JSON warns once, not on every read');
+  assert.ok(lines.warn[0][1] instanceof Error || String(lines.warn[0][0]).includes('"bad"'), 'warning names the key');
+  localStorage.data.set('shape', '[1]');
+  assert.equal(storage.readJson('shape', 'd', value => !Array.isArray(value)), 'd');
+  assert.equal(lines.warn.length, 2, 'wrong shape warns separately');
+  localStorage.data.set('ok', '{"n":1}');
+  storage.readJson('ok', null);
+  storage.readJson('absent', null);
+  assert.equal(lines.warn.length, 2, 'valid and absent keys stay quiet');
+}
+
 // Blocked or full storage never throws; a failed write warns once per key.
 {
   const {lines, console} = logger();
@@ -56,7 +77,7 @@ function fakeStorage(overrides = {}) {
   assert.equal(storage.writeJson('k', 1), false);
   assert.equal(storage.writeText('other', 'v'), false);
   assert.equal(storage.removeKey('k'), false);
-  assert.equal(lines.warn.length, 2, 'one warning per failing key');
+  assert.equal(lines.warn.length, 3, 'one deduplicated read warning plus one write warning per failing key');
 }
 {
   // Reading the property itself can throw (sandboxed iframes), and some contexts have no storage at all.

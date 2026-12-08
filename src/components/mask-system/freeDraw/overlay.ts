@@ -14,6 +14,7 @@ import {safeCurrentCharacter} from './currentCharacter';
 import {settings} from '@/core/settings';
 import {cachedSpsDrawUrl} from './spsDrawing';
 import {drawImageSource} from './drawSource';
+import {reportOnce} from '@/core/reportError';
 
 // Mask companion shape. During a GL build it must be the BUILDING character's
 // drawing (so remote players get their own mask). While locally editing this
@@ -70,9 +71,9 @@ function refreshMaskConsumers() {
       for (const C of list) {
         const key = C?.MemberNumber;
         if (key != null) { if (seen.has(key)) continue; seen.add(key); }
-        try { CharacterLoadCanvas(C); } catch { /* ignore */ }
+        try { CharacterLoadCanvas(C); } catch (error) { reportOnce('free draw overlay: rebuild canvas', error); }
       }
-    } catch { /* ignore */ }
+    } catch (error) { reportOnce('free draw overlay: rebuild character list', error); }
   }, 0);
 }
 
@@ -147,7 +148,7 @@ export function renderOverlay(C: Character | null) {
       if (img.complete && img.naturalWidth) {
         const fresh = ensureMaskComposite(source, offX, offY, img);
         if (fresh && isSlotMasked(C, slot) && typeof CharacterLoadCanvas === 'function') {
-          setTimeout(() => { try { CharacterLoadCanvas(C); } catch { /* ignore */ } }, 0); // rebuild now the shape exists
+          setTimeout(() => { try { CharacterLoadCanvas(C); } catch (error) { reportOnce('free draw overlay: rebuild masked canvas', error); } }, 0); // rebuild now the shape exists
         }
       }
     }

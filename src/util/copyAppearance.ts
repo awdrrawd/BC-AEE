@@ -1,4 +1,5 @@
 import {itemFromBundle} from './appearanceBundle';
+import {reportOnce} from '@/core/reportError';
 
 const layerMaps = ['LayerTranslationX', 'LayerTranslationY', 'LayerScaleX', 'LayerScaleY', 'LayerRotation', 'OverridePriority'] as const;
 
@@ -74,7 +75,8 @@ function layerOrigin(character: Character, item: Item | null, layer: AssetLayer 
   try {
     const point = CommonDrawComputeDrawingCoordinates(character, item.Asset, layer, item.Asset.Group.Name, item.Property);
     return key === 'DrawingLeft' ? point.X : point.Y - CanvasUpperOverflow;
-  } catch {
+  } catch (error) {
+    reportOnce('copyAppearance: layer origin lookup failed; using the layer default', error);
     const value = layer[key];
     const base = typeof value === 'number' ? value : value?.[''];
     return typeof base === 'number' && Number.isFinite(base) ? base : null;

@@ -40,7 +40,7 @@
 所有 `localStorage` 讀寫都經過 `src/core/storage.ts`，其他檔案不直接呼叫。它提供 `readText`／`writeText`／`removeKey` 與帶格式檢查的 `readJson`／`writeJson`，行為一致：
 
 - 儲存空間不存在、被封鎖（連讀取 `localStorage` 屬性都可能丟例外）或已滿時不丟例外；讀取回傳預設值，寫入回傳 `false`。
-- JSON 損毀或格式不符視為沒有資料。
+- JSON 損毀或格式不符時回傳預設值並警告一次；回傳前先把原字串另存到 `liko-aee-corrupt:<原 key>`（只保留第一份、超過 20 萬字元不備份、不自動刪除），避免下一次寫入把唯一的證據覆蓋掉。
 - 寫入失敗時，每個 key 每次載入只在主控台警告一次，不洗版。
 - key 集中在 `STORAGE_KEYS`，不可改名，既有使用者的資料就存在這些 key 下。
 
@@ -49,6 +49,7 @@
 | `liko-aee-settings` | 本地共用偏好（`settings.ts`） |
 | `liko-aee-recent-colors` | 顏色選擇器的最近使用顏色 |
 | `liko-aee-debug` | 除錯開關，存在時為 `1` |
+| `liko-aee-corrupt:*` | 無法讀取的資料的原始備份（見上方 `readJson`），由玩家自行清除 |
 | `liko-aee-wardrobe-bg`、`liko-aee-wardrobe-local:*`、`liko-aee-wardrobe-backup:*` | 舊版資料，只用於遷移到 IndexedDB 後移除 |
 
 除錯日誌只有一個開關，由 `src/core/debug.ts` 管理，預設關閉並保存在同一個瀏覽器。在遊戲主控台執行 `Liko.AEE.debug(true)` 開啟、`Liko.AEE.debug(false)` 關閉，不需重新載入。`debugLog()` 只在開啟時輸出；`likoAeeDumpLayers()` 這類使用者明確呼叫的診斷用 `diagLog()`／`diagTable()`，不受開關影響。警告與錯誤（`console.warn`／`console.error`）代表真實失敗，不受開關影響。ESLint 的 `no-console` 只允許 `warn`、`error`、`info`，`debug.ts` 是唯一可呼叫 `console.log`／`console.table` 的檔案。

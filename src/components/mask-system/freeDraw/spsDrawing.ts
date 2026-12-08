@@ -1,6 +1,7 @@
 import {readSpsPublic, SPS_ORIGIN, writeSpsPublic} from '@/core/sps';
 import type {AnyProps} from './types';
 import {PROP_SPS_KEY} from '../constants';
+import {reportOnce} from '@/core/reportError';
 
 const LEGACY_KEY = 'liko-aee:freedraw/1';
 const activeKey = (slot: number) => `liko-aee:FreeDraw/${slot + 1}`;
@@ -68,7 +69,7 @@ function refreshCharacters() {
   try {
     const characters: Character[] = [Player, ...(ChatRoomCharacter ?? [])];
     for (const character of characters) CharacterLoadCanvas(character);
-  } catch { /* screen may have changed while downloading */ }
+  } catch (error) { reportOnce('spsDrawing: refresh after download failed (screen changed?)', error); }
 }
 
 export function cachedSpsDrawUrl(props: AnyProps | undefined): string | null {

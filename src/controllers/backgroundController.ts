@@ -140,7 +140,10 @@ export async function loadBgImage(url: string) {
   const localId = localBackgroundId(url);
   let source = url;
   if (localId) {
-    const blob = await readBackgroundBlob(localId).catch(() => null);
+    const blob = await readBackgroundBlob(localId).catch(error => {
+      reportOnce('Background image could not be read from IndexedDB', error);
+      return null;
+    });
     if (runtime.bgImageUrl !== url) return;
     if (!blob) {
       mutateState(draft => { draft.bg.imageLoaded = false; });

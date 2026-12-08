@@ -7,6 +7,7 @@ import {getCurrentCharacter, getLayerDisplayName, getLayerGroupMembers} from '@/
 import {startHoverHighlight, stopHoverHighlight} from '@/controllers/uiController';
 import {applyPickerMatrix, invertPickerPoint, type PickerMatrix} from '@/core/pickerTransform';
 import {getLoadedImage} from '@/core/bcImageCompat';
+import {reportOnce} from '@/core/reportError';
 import {
   CANVAS_URL_PREFIX,
   canvasSnapshotKey,
@@ -63,6 +64,9 @@ const layerTransformCaptures = new Map<number, DrawCapture>();
 // layer with Alpha=0, so the current frame alone cannot always draw its outline.
 const lastVisibleCaptures = new Map<AssetGroupName, {asset: Asset; list: DrawCapture[]}>();
 const alphaCache = new Map<string, AlphaData | null>();
+/** Transient read failures are not cached as "no bounds"; they are retried after this delay instead of every frame. */
+const ALPHA_RETRY_MS = 2000;
+const alphaRetryAt = new Map<string, number>();
 let drawAt: DrawAt | null = null;
 let frameDrawAt: DrawAt | null = null;
 let hovered: PickHit | null = null;
@@ -142,6 +146,7 @@ export function captureAppearanceImage(source: unknown, x: number, y: number, op
   if (canvasSource) {
     setCanvasSnapshot(url, source);
     alphaCache.delete(url);
+    alphaRetryAt.delete(url);
   }
   const trackedItem = canvasSource ? afterDraw!.item : runtime.currentDrawLayerItem;
   const asset = trackedItem?.Asset ?? matchAsset(url, character);
@@ -890,6 +895,7 @@ function pickImage(url: string): HTMLImageElement | null {
 
 function alphaData(url: string, image: HTMLImageElement): AlphaData | null {
   if (alphaCache.has(url)) return alphaCache.get(url) ?? null;
+  if ((alphaRetryAt.get(url) ?? 0) > Date.now()) return null;
   const width = image.naturalWidth || image.width;
   const height = image.naturalHeight || image.height;
   if (!width || !height || width * height > 4_000_000) return null;
@@ -911,7 +917,18 @@ function alphaData(url: string, image: HTMLImageElement): AlphaData | null {
       maxX = Math.max(maxX, px); maxY = Math.max(maxY, py);
     }
     if (maxX >= minX) result = {bounds: {x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1}, mask, mw, mh, scale};
-  } catch { result = null; }
+  } catch (error) {
+    // A tainted canvas (cross-origin image) never becomes readable, so that verdict is cached as
+    // "no bounds". Anything else may be transient (BC is rebuilding the image): report it and try
+    // again next time instead of remembering "no bounds" forever.
+    if (!(error instanceof DOMException && error.name === 'SecurityError')) {
+      reportOnce('alphaData: could not read image pixels; will retry', error);
+      alphaRetryAt.set(url, Date.now() + ALPHA_RETRY_MS);
+      if (alphaRetryAt.size > 300) alphaRetryAt.delete(alphaRetryAt.keys().next().value!);
+      return null;
+    }
+    result = null;
+  }
   alphaCache.set(url, result);
   if (alphaCache.size > 300) alphaCache.delete(alphaCache.keys().next().value!);
   return result;

@@ -1,3 +1,4 @@
+import {reportOnce} from '@/core/reportError';
 /**
  * Friendly layer / colour-group names (the ones shown in BC's colour screen and in AEE's parts list).
  *
@@ -75,7 +76,8 @@ export function resolvedLayerLabel(asset: Asset, layer: AssetLayer): string | nu
     const group = lookup(caches.group, key + groupKey);
     if (!group) return ownName;
     return ownName ? `${group}: ${ownName}` : group;
-  } catch {
+  } catch (error) {
+    reportOnce('resolvedLayerLabel: lookup threw', error);
     return null;
   }
 }

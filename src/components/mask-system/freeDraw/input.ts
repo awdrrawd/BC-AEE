@@ -15,6 +15,7 @@ import {updatePriorityFromPointerX, commitMaskPriority} from './maskToggle';
 import {afterEdit} from './editing';
 import {onSelectPointerDown, onSelectPointerMove, onSelectPointerUp} from './selection';
 import {onPaste} from './imageImport';
+import {ignoreExpected} from '@/core/reportError';
 
 function canvasCoordsFromEvent(evt: MouseEvent) {
   const canvas = MainCanvas.canvas;
@@ -62,7 +63,7 @@ export function onPointerDown(evt: PointerEvent) {
     return;
   }
   if (!inBoardArea(cx, cy)) return;
-  try { MainCanvas.canvas.setPointerCapture(evt.pointerId); } catch { /* unsupported/lost pointer */ }
+  try { MainCanvas.canvas.setPointerCapture(evt.pointerId); } catch (error) { ignoreExpected('free-draw input: setPointerCapture failed', error, ['InvalidStateError', 'NotFoundError']); }
   const local = toLocal(cx, cy);
 
   // Move mode: drag the whole drawing (offset), don't draw.
@@ -255,7 +256,7 @@ export function onPointerUp(evt: PointerEvent) {
     State.snapshotBeforeShape = null;
   }
   afterEdit();
-  try { MainCanvas.canvas.releasePointerCapture(evt.pointerId); } catch { /* already released */ }
+  try { MainCanvas.canvas.releasePointerCapture(evt.pointerId); } catch (error) { ignoreExpected('free-draw input: releasePointerCapture failed', error, ['InvalidStateError', 'NotFoundError']); }
 }
 
 function cancelPointerInteraction(evt: PointerEvent) {

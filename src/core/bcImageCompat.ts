@@ -1,3 +1,4 @@
+import {reportOnce} from '@/core/reportError';
 // BC R132 -> R133 image-cache compatibility.
 //
 // R132:  GLDrawImageCache / DrawCacheImage are Map<string, HTMLImageElement>.
@@ -154,7 +155,7 @@ export function seedDrawImage(url: string, image: HTMLImageElement): void {
   const state = ready ? 'loaded' : 'loading';
   const existing = cache.cache.get(url) as (CachedImageLike & {[SEEDED]?: boolean; unload?: () => void}) | undefined;
   if (existing && !existing[SEEDED]) {
-    try { existing.unload?.(); } catch { /* ignore */ }
+    try { existing.unload?.(); } catch (error) { reportOnce('seedDrawImage: unloading the previous cache entry threw', error); }
   }
   const entry = {
     [SEEDED]: true,

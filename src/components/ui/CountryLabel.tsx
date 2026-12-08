@@ -1,5 +1,6 @@
 import {type ReactNode, useEffect, useState} from 'react';
 import '@/i18n/flags-engine.js';
+import {reportOnce} from '@/core/reportError';
 
 type Flags = {ensure(country: string): Promise<string>};
 
@@ -18,7 +19,7 @@ export function CountryLabel({label}: {label: ReactNode}) {
       const probe = new Image();
       probe.onload = () => { if (active) setLoaded({country, url}); };
       probe.src = url;
-    }).catch(() => {});
+    }).catch(error => reportOnce('CountryLabel: flag could not be loaded; showing the emoji', error));
     return () => { active = false; };
   }, [country]);
   if (!match || loaded?.country !== country || failed === country) return <>{label}</>;

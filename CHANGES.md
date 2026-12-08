@@ -1,16 +1,27 @@
 # 變更說明
 
-## 修正：被吞掉的錯誤現在會留下記錄
+## 修正：被吞掉的錯誤現在會吐出真正的錯誤（不再靜默，也不會崩潰）
 
-檢查發現不少 `try/catch` 會把真正的錯誤整個吞掉：AEE 自己的 bug（例如 `TypeError`）和 BC 切換畫面時的暫時性失敗看起來完全一樣，出問題時主控台什麼都沒有。
-本次不改變任何行為，只讓這些錯誤看得見。
+檢查發現不少 `try/catch` 把真正的錯誤整個吞掉：AEE 自己的 bug（例如 `TypeError`）和 BC 切換畫面時的暫時性失敗看起來完全一樣，出問題時主控台什麼都沒有。
+有幾處更把「讀取失敗」當成「沒有資料」，之後還會把預設值寫回去。這次的原則是：失敗不能讓遊戲崩潰，但也不能讓原因消失。
 
-- 新增 `src/core/reportError.ts` 的 `reportOnce(label, error)`：保留完整 error 物件（含 stack）；同一個呼叫點最多印 3 則不同訊息，每幀執行的 hook 不會洗版。
-- 原本完全靜默的 catch（BC 畫布重繪、`mask-system` 的 `/* ignore */`、`healOrphans` 等）改為呼叫 `reportOnce`，流程照舊繼續。
-- `AppearanceRun`、`ItemColorFireExit`、`AppearancePreviewCleanup`、`DrawArousalMeter` 的 hook 包裝改記完整 error，不再只記 `message`。
-- `readText`／`readJson`：localStorage 讀取例外、JSON 損毀或形狀不符時仍回傳預設值，但會警告一次並指出是哪個 key。
-- 新增回歸測試 `scripts/test-report-error.mjs`，並更新三個測試的 import 替身。
-- 需要改變行為的項目另列在[未完成事項](docs/代改進/unfinished-items.md#5-靜默-catch-與錯誤隱藏)。
+### 錯誤處理工具（`src/core/reportError.ts`）
+- `reportOnce(label, error)`：保留完整 error（含 stack）；同一呼叫點最多印 3 則不同訊息，每幀執行的 hook 不會洗版。
+- `ignoreExpected(label, error, names)`：只放行具名的無害錯誤（例如已釋放的指標捕捉 `InvalidStateError`、tainted canvas 的 `SecurityError`），其他錯誤照常回報。
+- `ignoreParseError(label, error)`：格式嗅探時只放行 `SyntaxError` 與無效 base64，其他錯誤照常回報。
+
+### 行為修正（會改變結果）
+- **WCE 設定不再被覆蓋**：`WCEOverrides` 存在但無法讀取時，原本當成空設定，之後寫回會洗掉其他群組的覆寫。現在保持原值、不同步並回報，當次覆寫仍然生效。
+- **衣櫃遷移失敗不再半套**：查詢圖層原點失敗時，原本只更新鍵名、略過舊位移而看似完成。現在該物品保持原樣、不列入清單並回報，下次掃描會再列出。
+- **拾取器透明度快取**：暫時性失敗不再被永久快取成「沒有邊界」；只有 tainted canvas 會快取，其他失敗 2 秒後重試。
+- **損毀的本機設定先備份**：`readJson` 在回傳預設值前，把原字串另存為 `liko-aee-corrupt:<key>`（只保留第一份、上限 20 萬字元、不自動刪除）。
+
+### 只增加可見性（行為不變）
+- 所有 TS／TSX 的空 catch 與空 `.catch()` 改為回報或縮窄到具名錯誤；範圍過廣的 `try`（`aeePresence`、`AssetPartsSearchPanel`、`characterCanvas`、`uiController`、`CharacterPreview` 等）優先處理。
+- `readText`／`readJson`／`removeKey`、`AppearanceRun`、`ItemColorFireExit`、`AppearancePreviewCleanup`、`DrawArousalMeter` 等原有的回報保留。
+- ESLint 新增 `no-restricted-syntax`：禁止空 catch 與空 `.catch()` handler，避免復發。
+- 新增回歸測試 `scripts/test-silent-catch.mjs`，並擴充遷移測試；更新受影響測試的 import 替身。
+- 未處理的項目另列在[未完成事項](docs/代改進/unfinished-items.md#1-靜默-catch-與錯誤隱藏最優先)。
 
 ## 修復：自由繪圖造成「Invalid appearance update bundle」無限重送（R134）
 

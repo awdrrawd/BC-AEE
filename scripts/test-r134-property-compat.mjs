@@ -19,7 +19,7 @@ function load(file, extra = {}, requires = {}) {
 const plain = value => JSON.parse(JSON.stringify(value));
 
 // ------------------------------------------------------------------ sanitizers
-const {sanitizeLayerOverrides, sanitizeHideOverride, sanitizeFreeDrawProperties} = load('src/core/propertySanitize.ts');
+const {sanitizeLayerOverrides, sanitizeHideOverride, sanitizeFreeDrawProperties} = load('src/core/propertySanitize.ts', {}, {'@/core/reportError': {reportOnce() {}, ignoreParseError() {}}});
 const groups = new Set(['Bra', 'Panties', 'Cloth']);
 
 {

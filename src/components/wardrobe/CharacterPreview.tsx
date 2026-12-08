@@ -5,6 +5,7 @@ import {CHARACTER_HEIGHT, CHARACTER_WIDTH, drawCharacterTo} from '@/util/charact
 import {getTargetCharacter} from '@/core/wardrobeStore';
 import {collectDrawImages} from '@/core/drawImageTracker';
 import {isImagePending, releaseNamedTextures} from '@/core/bcImageCompat';
+import {reportOnce} from '@/core/reportError';
 
 const RESOLUTION = 0.5;
 const PICTURE_WIDTH = CHARACTER_WIDTH * RESOLUTION;
@@ -256,8 +257,10 @@ export class CharacterPreview extends Component<Props, State> {
       this.paint(character);
       this.awaiting = pendingImageKeys(urls);
       return true;
-    } catch {
-      return false; // GL state briefly unusable — try again next frame
+    } catch (error) {
+      // GL state can be briefly unusable, so the next frame retries; the cause is still reported once.
+      reportOnce('CharacterPreview: rebuilding the preview canvas threw', error);
+      return false;
     }
   }
 

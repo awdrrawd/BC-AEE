@@ -1,4 +1,5 @@
 import type {CSSProperties} from 'react';
+import {reportOnce} from '@/core/reportError';
 
 /**
  * All panels share one zoom capability decision. Dimensions are design-space units;
@@ -33,7 +34,8 @@ export function supportsStandardZoom(): boolean {
     result = Math.abs(inner.getBoundingClientRect().width - 20) < 0.5
       && Math.abs(outer.getBoundingClientRect().left - 20) < 0.5
       && inner.offsetWidth === 10;
-  } catch {
+  } catch (error) {
+    reportOnce('CSS zoom probe failed; assuming zoom is unsupported', error);
     result = false;
   } finally {
     outer.remove();

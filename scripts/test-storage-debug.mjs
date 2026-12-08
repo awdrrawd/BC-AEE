@@ -77,7 +77,7 @@ function fakeStorage(overrides = {}) {
   assert.equal(storage.writeJson('k', 1), false);
   assert.equal(storage.writeText('other', 'v'), false);
   assert.equal(storage.removeKey('k'), false);
-  assert.equal(lines.warn.length, 3, 'one deduplicated read warning plus one write warning per failing key');
+  assert.equal(lines.warn.length, 4, 'one deduplicated read warning, one write warning per failing key and one remove warning');
 }
 {
   // Reading the property itself can throw (sandboxed iframes), and some contexts have no storage at all.

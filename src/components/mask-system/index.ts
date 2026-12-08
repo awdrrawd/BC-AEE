@@ -251,7 +251,7 @@ export function installMaskSystem() {
         CharacterLoadCanvas(Player);
         for (const C of ChatRoomCharacter ?? []) CharacterLoadCanvas(C);
       }
-    } catch { /* character lists are not always ready on login */ }
+    } catch (error) { reportOnce('mask-system: preloading character canvases failed (lists not ready?)', error); }
   });
 
 

@@ -1,3 +1,4 @@
+import {ignoreExpected} from '@/core/reportError';
 type DragState = {
   area: HTMLElement;
   pointerId: number;
@@ -29,7 +30,7 @@ export function installDragScroll(root: HTMLElement): () => void {
       if (Math.abs(dy) < 6 || Math.abs(dy) <= Math.abs(dx)) return;
       drag.dragging = true;
       drag.area.classList.add('aee-drag-scrolling');
-      try { drag.area.setPointerCapture(event.pointerId); } catch { /* detached during screen change */ }
+      try { drag.area.setPointerCapture(event.pointerId); } catch (error) { ignoreExpected('dragScroll: setPointerCapture failed (element detached?)', error, ['InvalidStateError', 'NotFoundError']); }
     }
     event.preventDefault();
     drag.area.scrollTop = drag.startScrollTop - dy;

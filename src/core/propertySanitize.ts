@@ -1,3 +1,4 @@
+import {reportOnce} from '@/core/reportError';
 // BC-R134-COMPAT: pure validators for the two non-native Item.Property fields AEE owns
 // (LayerOverrides, wceOverrideHide) and the Free Draw board fields (CustomDraw, CustomDrawSPS, OffsetX,
 // OffsetY, MaskPriority). No BC globals are touched here so they can be unit tested.
@@ -73,7 +74,8 @@ export function sanitizeLayerOverrides(value: unknown): Record<string, unknown>[
   const out = Array.from(value, entry => sanitizeLayerEntry(entry));
   try {
     if (JSON.stringify(out).length > MAX_JSON_LENGTH) return null;
-  } catch {
+  } catch (error) {
+    reportOnce('sanitizeLayerOverrides: value could not be serialized; rejecting it', error);
     return null;
   }
   return out;

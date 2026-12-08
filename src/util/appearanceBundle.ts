@@ -1,4 +1,5 @@
 import {sanitizeHeartLock, protectedGroup} from './heartLock';
+import {ignoreParseError} from '@/core/reportError';
 export function bundleAppearance(items: readonly Item[]): ItemBundle[] {
   // R132 compression normalizes TypeRecord in place while gathering options.
   // Saving/copying an outfit must not modify the currently worn item.
@@ -71,7 +72,10 @@ function decodeBundleJson(code: string): unknown {
     try {
       const json = text();
       if (json) return JSON.parse(json) as unknown; // decompressFromBase64 returns null on garbage
-    } catch { /* not this format */ }
+    } catch (error) {
+      // Not this format. Only a failed parse (SyntaxError / bad base64) is the expected answer.
+      ignoreParseError('decodeBundleJson: unexpected error while sniffing the code format', error);
+    }
   }
   return null;
 }

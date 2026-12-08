@@ -138,8 +138,9 @@ export function installItemColorHooks() {
     if (args[0] === true && dirtyChar && !isCraftingPreview) {
       try {
         ChatRoomCharacterUpdate(dirtyChar);
-      } catch {
+      } catch (error) {
         // Ignore failed chat-room sync while leaving the color picker.
+        reportOnce('itemColorHooks: ChatRoomCharacterUpdate failed while leaving the color picker', error);
       }
     }
     syncCurrentContext();

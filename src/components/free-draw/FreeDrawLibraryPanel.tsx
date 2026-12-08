@@ -17,6 +17,7 @@ import {
 } from '@/components/mask-system/freeDraw/appearanceSize';
 import {BOARD_H, BOARD_W} from '@/components/mask-system/constants';
 import {scaleStyle} from '@/util/scaleStyle';
+import {reportOnce} from '@/core/reportError';
 
 function canvasRect(): DOMRect | null {
   return (document.getElementById('MainCanvas') as HTMLCanvasElement | null)?.getBoundingClientRect() ?? null;
@@ -54,8 +55,9 @@ export function FreeDrawLibraryPanel() {
       try {
         const compressed = !State.useSps && session.hasDrawing ? slotEmbeddedData(session.slot) : '';
         setUsage(projectedAppearanceBytes(compressed, session, State.useSps));
-      } catch {
+      } catch (error) {
         // Unknown is not a measured zero or a fabricated threshold value.
+        reportOnce('FreeDrawLibraryPanel: projected appearance size could not be estimated', error);
         setUsage(null);
       }
     }, 500);

@@ -2,6 +2,7 @@ import {sanitizeHeartLock, protectedGroup, preserveHeartLocks} from '@/util/hear
 import {t} from '@/i18n/i18n';
 import {mutateState} from '@/core/store';
 import {askText} from '@/core/prompts';
+import {reportOnce} from '@/core/reportError';
 import {bundleAppearance, bundleItem, decodeBundles, encodeBundle, itemFromBundle, stripLock, wearBundle} from '@/util/appearanceBundle';
 import {showToast} from '@/util/toast';
 import type {ImportCategoryKey, ImportDiff, ImportDiffDialog} from '@/core/types';
@@ -74,8 +75,9 @@ export async function importBcxFromText(character: Character, rawText: string) {
         .map(entry => itemFromBundle(character, entry)).filter((item): item is Item => item !== null);
     });
     if (CharacterAppearanceStringify(character) !== beforePaste) return;
-  } catch {
-    // Fall through to the parse-error toast below.
+  } catch (error) {
+    // The player still gets the parse-error toast below, but an AEE bug must not look like bad input.
+    reportOnce('importBcxFromText: pasting the appearance threw', error);
   }
   showToast(t('import-controller-cannot-parse-clipboard-alert'));
 }

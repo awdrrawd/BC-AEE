@@ -1,5 +1,6 @@
 import {AuthError, authHeader, generateKey, selfSign} from '@bc-studio/oauth-core';
 import type {PrivateJwk} from '@bc-studio/oauth-core';
+import {ignoreParseError, reportOnce} from '@/core/reportError';
 
 const ISSUER = 'https://auth.bondage-studio.org';
 const SETTINGS_KEY = 'StudioOAuth';
@@ -46,7 +47,11 @@ function createSession(player: Character, member: number): AuthSession {
     const body = await selfSign(typ, payload, key);
     check();
     const response = await fetch(`${ISSUER}${path}`, {method: 'POST', body, signal: AbortSignal.timeout(20_000)});
-    const data = await response.json().catch(() => ({})) as Record<string, unknown>;
+    const data = await response.json().catch((error: unknown) => {
+      // An error page that is not JSON still ends in AuthError below; keep the reason visible.
+      reportOnce(`studioOauth ${path}: HTTP ${response.status} body is not JSON`, error);
+      return {};
+    }) as Record<string, unknown>;
     if (!response.ok) throw new AuthError(typeof data.error === 'string' ? data.error : 'request_failed', response.status);
     check();
     return data;
@@ -88,7 +93,8 @@ function createSession(player: Character, member: number): AuthSession {
     try {
       const segment = token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
       return Number((JSON.parse(atob(segment)) as {expires?: number}).expires) || 0;
-    } catch {
+    } catch (error) {
+      ignoreParseError('studioOauth: token expiry could not be read; treating it as expired', error);
       return 0;
     }
   }

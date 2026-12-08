@@ -10,7 +10,7 @@ const compile = file => ts.transpileModule(fs.readFileSync(new URL(file, import.
 }).outputText;
 
 const lru = {exports: {}};
-vm.runInContext(compile('../src/components/mask-system/lruCache.ts'), vm.createContext({exports: lru.exports}));
+vm.runInContext(compile('../src/components/mask-system/lruCache.ts'), vm.createContext({exports: lru.exports, require: () => ({reportOnce() {}})}));
 
 // Stand-in for BC's LZString: reversible, returns null on garbage like the real decompressFromBase64.
 const LZString = {
@@ -20,7 +20,7 @@ const LZString = {
     return Buffer.from(text, 'base64').toString('utf8') || null;
   },
 };
-const sandbox = vm.createContext({exports: {}, require: () => lru.exports, LZString});
+const sandbox = vm.createContext({exports: {}, require: name => name.endsWith('reportError') ? {reportOnce() {}} : lru.exports, LZString});
 vm.runInContext(compile('../src/components/mask-system/freeDraw/drawSource.ts'), sandbox);
 const {drawImageSource, MAX_DRAW_SOURCE_CHARS} = sandbox.exports;
 
@@ -59,12 +59,12 @@ assert.equal(drawImageSource('data:image/png;base64,' + 'A'.repeat(MAX_DRAW_SOUR
 assert.equal(drawImageSource('A'.repeat(MAX_DRAW_SOURCE_CHARS + 1)), null, 'oversized compressed');
 
 // A throwing decompressor (malformed payload) is treated as invalid, not propagated.
-const throwing = vm.createContext({exports: {}, require: () => lru.exports, LZString: {decompressFromBase64() { throw new Error('boom'); }}});
+const throwing = vm.createContext({exports: {}, require: name => name.endsWith('reportError') ? {reportOnce() {}} : lru.exports, LZString: {decompressFromBase64() { throw new Error('boom'); }}});
 vm.runInContext(compile('../src/components/mask-system/freeDraw/drawSource.ts'), throwing);
 assert.equal(throwing.exports.drawImageSource('AAAA'), null);
 
 // Without LZString (not yet loaded) only raw data URLs work.
-const bare = vm.createContext({exports: {}, require: () => lru.exports});
+const bare = vm.createContext({exports: {}, require: name => name.endsWith('reportError') ? {reportOnce() {}} : lru.exports});
 vm.runInContext(compile('../src/components/mask-system/freeDraw/drawSource.ts'), bare);
 assert.equal(bare.exports.drawImageSource(png), png);
 assert.equal(bare.exports.drawImageSource('AAAA'), null);

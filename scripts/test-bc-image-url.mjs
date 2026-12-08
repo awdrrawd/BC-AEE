@@ -13,7 +13,7 @@ const mapper = table => ({storage: {mapImgSrc: path => typeof path === 'string' 
 
 // Run in a context whose global object is the sandbox, as in the browser.
 function load(shared) {
-  const sandbox = vm.createContext({exports: {}});
+  const sandbox = vm.createContext({exports: {}, require: () => ({reportOnce() {}})});
   if (shared !== undefined) sandbox.__BC_LUZI_GLOBALS__ = shared;
   vm.runInContext(code, sandbox);
   return sandbox.exports.resolveBcImageUrl;

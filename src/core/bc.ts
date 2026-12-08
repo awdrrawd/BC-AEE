@@ -100,7 +100,10 @@ export function getCurrentGroup(): string | null {
 
 export function getCurrentCharacter(): Character | null {
   if (DialogMenuMode === 'extended' && DialogFocusItem) {
-    try { return CharacterGetCurrent() || null; } catch { return null; }
+    try { return CharacterGetCurrent() || null; } catch (error) {
+      reportOnce('getCurrentCharacter: CharacterGetCurrent() threw', error);
+      return null;
+    }
   }
   // AppearanceSelection can still point to Player after leaving the wardrobe.
   // Resolve the owner of the active color-edited item before that stale value.
@@ -402,7 +405,8 @@ function getNameFromItemColorState(layer: AssetLayer): string | null {
     if (group.layers.length <= 1) return groupLabel || null;
     const layerLabel = resolveLayerLabel(item.Asset, layer);
     return layerLabel ? `${groupLabel}: ${layerLabel}` : (groupLabel || null);
-  } catch {
+  } catch (error) {
+    reportOnce('getNameFromItemColorState: could not resolve the layer name', error);
     return null;
   }
 }
@@ -431,8 +435,9 @@ export function getLayerDisplayName(layer: AssetLayer | null | undefined, index:
       const fromLayer = ItemColorLayerNames?.get(layerKey);
       if (isUsableLayerLabel(fromLayer, layerKey)) return fromLayer;
     }
-  } catch {
+  } catch (error) {
     // Fall back to layer.Name below.
+    reportOnce('getLayerDisplayName: could not resolve the layer label; using layer.Name', error);
   }
   return layer.Name || `Layer ${index}`;
 }

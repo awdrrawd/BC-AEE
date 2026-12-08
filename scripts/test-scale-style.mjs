@@ -13,6 +13,7 @@ function load(supported, measuredWidth = 20) {
   const exports = {};
   vm.runInNewContext(source, {
     exports,
+    require: () => ({reportOnce() {}}),
     CSS: {supports: () => supported},
     document: {
       body: {appendChild() { probes++; }},

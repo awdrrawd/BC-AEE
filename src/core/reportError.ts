@@ -27,6 +27,28 @@ export function reportOnce(label: string, error?: unknown): void {
   else console.warn(`🐈‍⬛ [AEE] ${label}${note}:`, error);
 }
 
+/**
+ * For format sniffing ("is this JSON? is this base64?"): a failed parse is the expected answer and
+ * stays silent, while anything else (a TypeError from our own code, for example) is still reported.
+ * Expected: SyntaxError (JSON.parse) and DOMException InvalidCharacterError (atob).
+ */
+export function ignoreParseError(label: string, error: unknown): void {
+  if (error instanceof SyntaxError) return;
+  if (typeof DOMException !== 'undefined' && error instanceof DOMException && error.name === 'InvalidCharacterError') return;
+  reportOnce(label, error);
+}
+
+/**
+ * For calls that are known to fail in one specific, harmless way (releasePointerCapture on a pointer
+ * that is already gone throws InvalidStateError, toDataURL on a tainted canvas throws SecurityError).
+ * Exactly those names stay silent; every other error is reported with its stack.
+ */
+export function ignoreExpected(label: string, error: unknown, expectedNames: readonly string[]): void {
+  const name = typeof error === 'object' && error !== null ? (error as {name?: unknown}).name : undefined;
+  if (typeof name === 'string' && expectedNames.includes(name)) return;
+  reportOnce(label, error);
+}
+
 /** Test hook: forget what has been reported. */
 export function resetReportedErrors(): void {
   seen.clear();

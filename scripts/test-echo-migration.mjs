@@ -140,7 +140,7 @@ assert.deepEqual(plain(api.scanEchoItems({AssetFamily: 'Female3DCG', Appearance:
     constructor(entries) { this.entries = typeof entries === 'object' ? entries : table; this.loaded = true; this.loadedPromise = Promise.resolve(this); }
     getOptional(key) { return this.entries[key]; }
   }
-  const labels = load('src/util/layerLabels.ts', {TextCache: FakeCache, console});
+  const labels = load('src/util/layerLabels.ts', {TextCache: FakeCache, console, require: name => name === '@/core/reportError' ? {reportOnce() {}, ignoreParseError() {}} : {}});
   await labels.ensureLayerNameCaches();
   const asset = {Name: 'Gown', Layer: [
     {Name: 'Main1', AllowColorize: true, ColorGroup: null},
@@ -161,7 +161,8 @@ assert.deepEqual(plain(api.scanEchoItems({AssetFamily: 'Female3DCG', Appearance:
     constructor(entries) { built++; this.entries = typeof entries === 'object' ? entries : {}; this.loaded = true; this.loadedPromise = Promise.resolve(this); }
     getOptional(key) { return this.entries[key]; }
   }
-  const context = vm.createContext({exports: {}, TextCache: FakeCache, console, ItemColorLayerNames: undefined, ItemColorGroupNames: undefined});
+  const context = vm.createContext({exports: {}, TextCache: FakeCache, console, ItemColorLayerNames: undefined, ItemColorGroupNames: undefined,
+    require: name => name === '@/core/reportError' ? {reportOnce() {}} : {}});
   vm.runInContext(ts.transpileModule(fs.readFileSync('src/util/layerLabels.ts', 'utf8'), {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
   }).outputText, context);

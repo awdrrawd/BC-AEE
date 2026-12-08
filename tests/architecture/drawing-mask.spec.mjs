@@ -17,7 +17,8 @@ test(`drawing mask intersects final rendered pixels, including moved and rotated
     const hooks = new Map();
     const exports = {};
     const compat = {};
-    new Function('exports', compatSource)(compat);
+    // bcImageCompat reports unexpected errors through reportOnce; the page has no module loader.
+    new Function('exports', 'require', compatSource)(compat, () => ({reportOnce() {}}));
     const require = name => name === '@/modsdk'
       ? {default: {hookFunction: (name, _, callback) => hooks.set(name, callback)}}
       : name === '@/core/bcImageCompat'

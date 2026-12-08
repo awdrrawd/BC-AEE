@@ -1,3 +1,4 @@
+import {reportOnce} from '@/core/reportError';
 // Tiny bounded LRU cache. Content-keyed caches in this module (decoded images,
 // GL textures, mask composites) are keyed by drawing content, which changes on
 // every edit — without a cap they grow forever over a long session. This caps
@@ -32,7 +33,7 @@ export class LRUCache<K, V> {
       const oldestKey = this.map.keys().next().value as K;
       const oldestVal = this.map.get(oldestKey) as V;
       this.map.delete(oldestKey);
-      try { this.onEvict?.(oldestKey, oldestVal); } catch { /* eviction must never throw into a draw call */ }
+      try { this.onEvict?.(oldestKey, oldestVal); } catch (error) { reportOnce('LRUCache: onEvict callback threw (eviction continues)', error); }
     }
   }
 

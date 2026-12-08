@@ -13,7 +13,14 @@ export const STORAGE_KEYS = {
   wardrobeBackground: 'liko-aee-wardrobe-bg',
   localWardrobePrefix: 'liko-aee-wardrobe-local:',
   onlineBackupPrefix: 'liko-aee-wardrobe-backup:',
+  // Raw copy of a stored value that could not be read (see readJson). Never removed automatically.
+  corruptBackupPrefix: 'liko-aee-corrupt:',
 } as const;
+
+// A damaged value is replaced by the default and the next write overwrites it, so keep one raw copy
+// first. The first copy wins (later damage must not push out the evidence), it is capped in size so
+// it cannot fill the quota, and it is only ever deleted by the player or by removeKey().
+const MAX_CORRUPT_BACKUP_CHARS = 200_000;
 
 const warnedKeys = new Set<string>();
 
@@ -59,22 +66,41 @@ export function removeKey(key: string): boolean {
     if (!storage) return false;
     storage.removeItem(key);
     return true;
-  } catch {
+  } catch (error) {
+    reportOnce(`Could not remove "${key}" from localStorage`, error);
     return false;
   }
 }
 
-/** Parsed JSON, or `fallback` when the key is absent, unparsable or rejected by `isValid`. */
+/** Keeps the first raw copy of an unreadable value; returns the backup key, or null when none exists. */
+function backupUnreadable(key: string, raw: string): string | null {
+  const backupKey = STORAGE_KEYS.corruptBackupPrefix + key;
+  if (readText(backupKey) !== null) return backupKey;
+  if (raw.length > MAX_CORRUPT_BACKUP_CHARS) return null;
+  return writeText(backupKey, raw) ? backupKey : null;
+}
+
+function reportUnreadable(key: string, problem: string, raw: string, error?: unknown): void {
+  const backupKey = backupUnreadable(key, raw);
+  const kept = backupKey ? ` (raw copy kept under "${backupKey}")` : '';
+  reportOnce(`Stored "${key}" ${problem}; using the default${kept}`, error);
+}
+
+/**
+ * Parsed JSON, or `fallback` when the key is absent, unparsable or rejected by `isValid`.
+ * An unparsable or wrongly shaped value is backed up once (see `backupUnreadable`) before the
+ * default replaces it.
+ */
 export function readJson<T>(key: string, fallback: T, isValid?: (value: unknown) => boolean): T {
   const raw = readText(key);
   if (raw == null) return fallback;
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!isValid || isValid(parsed)) return parsed as T;
-    reportOnce(`Stored "${key}" has an unexpected shape; using the default`);
+    reportUnreadable(key, 'has an unexpected shape', raw);
     return fallback;
   } catch (error) {
-    reportOnce(`Stored "${key}" is not valid JSON; using the default`, error);
+    reportUnreadable(key, 'is not valid JSON', raw, error);
     return fallback;
   }
 }

@@ -2,6 +2,7 @@ import bcAeeModSdk from '@/modsdk';
 import {MOD_VERSION} from '@/core/version';
 import {settings} from '@/core/settings';
 import {DEFAULT_FONT_ID} from '@/core/fonts';
+import {ignoreParseError} from '@/core/reportError';
 
 export interface AeeSharedSettings {
   Version: string;
@@ -101,7 +102,11 @@ export function installPeerDetection(): boolean {
           && message.version.length <= 64) {
           peers.set(data.Sender, {expires: Date.now() + TTL, version: message.version});
         }
-      } catch { /* Ignore malformed third-party payloads. */ }
+      } catch (error) {
+        // A payload that is not JSON is expected from other clients and stays silent; anything else
+        // (a TypeError in send/requestStatus, say) is our own bug and must be visible.
+        ignoreParseError('aeePresence: ChatRoomMessage handler threw', error);
+      }
     }
     return next(args);
   });

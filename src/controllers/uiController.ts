@@ -623,8 +623,9 @@ export function installSettingEffects() {
       if (typeof AppearanceMenuBuild === 'function' && CharacterAppearanceSelection) {
         AppearanceMenuBuild(CharacterAppearanceSelection, CharacterAppearanceSelectedGroup);
       }
-    } catch {
-      // The appearance menu may not exist while settings are changed elsewhere.
+    } catch (error) {
+      // The typeof/selection guards above already cover "menu not built yet"; anything thrown here is a real error.
+      reportOnce('settings.hoverTryOn: rebuilding the appearance menu threw', error);
     }
   });
   settings.hairCharacterPreview.onChange(enabled => {
@@ -635,8 +636,9 @@ export function installSettingEffects() {
       if (typeof AppearanceMenuBuild === 'function' && CharacterAppearanceSelection) {
         AppearanceMenuBuild(CharacterAppearanceSelection, CharacterAppearanceSelectedGroup);
       }
-    } catch {
-      // The appearance menu may not exist while settings are changed elsewhere.
+    } catch (error) {
+      // The typeof/selection guards above already cover "menu not built yet"; anything thrown here is a real error.
+      reportOnce('settings.hairCharacterPreview: rebuilding the appearance menu threw', error);
     }
   });
   settings.characterPreviewActive.onChange(() => {
@@ -656,8 +658,9 @@ export function installSettingEffects() {
       ) {
         AppearancePreviewBuild(CharacterAppearanceSelection, CharacterAppearanceSelectedGroup, true);
       }
-    } catch {
-      // The appearance menu may not exist while settings are changed elsewhere.
+    } catch (error) {
+      // The typeof/selection guards above already cover "menu not built yet"; anything thrown here is a real error.
+      reportOnce('settings.characterPreviewActive: rebuilding menu/previews threw', error);
     }
   });
   settings.enableCopyPaste.onChange(enabled => {

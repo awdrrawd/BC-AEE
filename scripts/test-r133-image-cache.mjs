@@ -12,7 +12,7 @@ const source = ts.transpileModule(
 
 function load(globals) {
   const exports = {};
-  const context = vm.createContext({exports, Date, console, Symbol, Map, Array, Error, CommonTime: () => Date.now(), ...globals});
+  const context = vm.createContext({exports, require: () => ({reportOnce() {}}), Date, console, Symbol, Map, Array, Error, CommonTime: () => Date.now(), ...globals});
   vm.runInContext(source, context);
   return {mod: exports, context};
 }

@@ -4,6 +4,7 @@ import {t} from '@/i18n/i18n';
 import {Panel} from '@/components/ui/Panel';
 import {fuzzyMatch, hasSearchText} from './searchText';
 import {resolveBcImageUrl} from '@/util/bcImageUrl';
+import {reportOnce, ignoreExpected} from '@/core/reportError';
 
 type Kind = 'all' | 'clothing' | 'item';
 type Occurrence = {asset: Asset; group: AssetGroup};
@@ -63,7 +64,7 @@ function layerUrls(asset: Asset, layer: AssetLayer): string[] {
     const pose = CharacterAppearanceSelection ? CommonDrawResolveAssetPose(CharacterAppearanceSelection, layer) : null;
     const mapped = pose ? layer.PoseMapping[pose] : null;
     if (mapped && mapped !== PoseType.HIDE) poseFolder = `${mapped}/`;
-  } catch { /* default-pose candidates remain valid */ }
+  } catch (error) { reportOnce('AssetPartsSearch: pose resolution failed; using default-pose candidates', error); }
   const folders = poseFolder ? [`${assetRoot}/${poseFolder}`, `${assetRoot}/`] : [`${assetRoot}/`];
   const suffixes = [
     [parentName, layerType, layer.Name],
@@ -131,7 +132,10 @@ function findVisibleCrop(image: HTMLImageElement): Crop {
     minX = Math.max(0, minX - padding); minY = Math.max(0, minY - padding);
     maxX = Math.min(canvas.width - 1, maxX + padding); maxY = Math.min(canvas.height - 1, maxY + padding);
     return {x: minX / scale, y: minY / scale, w: (maxX - minX + 1) / scale, h: (maxY - minY + 1) / scale};
-  } catch {
+  } catch (error) {
+    // Only a tainted canvas (cross-origin image) is an expected reason to fall back to the full box;
+    // an error in the bounds arithmetic above must be visible.
+    ignoreExpected('AssetPartsSearch: measuring image bounds failed; using the full box', error, ['SecurityError']);
     return {x: 0, y: 0, w: width, h: height};
   }
 }

@@ -1,10 +1,17 @@
-// Generated from liko-Plugin-Repository/Plugins/expand/BC_i18n.js; do not edit.
+// Flag-image engine for the AEE language selector (maintained in this repository).
 // flag-icons 7.3.2, MIT: https://github.com/lipis/flag-icons/blob/v7.3.2/LICENSE
 (function () {
     if (typeof window === "undefined") return;
     window.Liko ??= {};
     function installFlags() {
         if (window.Liko.__Sys_Flags__) return;
+        const warned = new Set();
+        // A flag that cannot load (offline, CSP) falls back to the emoji; the reason is logged once per kind.
+        function warnOnce(label, error) {
+            if (warned.has(label)) return;
+            warned.add(label);
+            console.warn(`[AEE] ${label}`, error);
+        }
         const version = '7.3.2';
         const base = `https://cdn.jsdelivr.net/npm/flag-icons@${version}/flags`;
         const countries = new Set(('ad ae af ag ai al am ao aq ar arab as asean at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cefta cf cg ch ci ck cl cm cn co cp cr cu cv cw cx cy cz de dg dj dk dm do dz eac ec ee eg eh er es-ct es-ga es-pv es et eu fi fj fk fm fo fr ga gb-eng gb-nir gb-sct gb-wls gb gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu ic id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pc pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh-ac sh-hl sh-ta sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um un us uy uz va vc ve vg vi vn vu wf ws xk xx ye yt za zm zw').split(' '));
@@ -111,7 +118,7 @@
                 };
                 // Decode before replacing the visible emoji, including CSP / image load failures.
                 if (img.complete && img.naturalWidth) img.onload();
-            }).catch(() => {});
+            }).catch(error => warnOnce('flag label: image could not be loaded; keeping the emoji', error));
         }
         function draw(ctx, country, x, y, width, height) {
             if (!supports(country)) return false;
@@ -125,7 +132,7 @@
                     img.onload = () => { image.img = img; image.pending = false; };
                     img.onerror = failed;
                     if (img.complete && img.naturalWidth) img.onload();
-                }).catch(() => { image.failedAt = Date.now(); image.pending = false; });
+                }).catch(error => { warnOnce('flag canvas: image could not be created', error); image.failedAt = Date.now(); image.pending = false; });
             }
             if (image.img) { ctx.drawImage(image.img, x, y, width, height); return true; }
             if (!image.pending && Date.now() - image.failedAt > 5000) bitmaps.delete(key);

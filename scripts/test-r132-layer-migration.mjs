@@ -45,11 +45,13 @@ for (const withApi of [true, false]) {
   window.Layering = api;
 }
 let decodeBundle = () => null;
-const {snapFractionalTransforms} = load('src/core/propertySanitize.ts', {});
+let originFails = false;
+const reported = [];
+const {snapFractionalTransforms} = load('src/core/propertySanitize.ts', {require: () => ({reportOnce() {}, ignoreParseError() {}})});
 const migration = load('src/core/wardrobeMigration.ts', {
-  require: () => ({wardrobeMutation: async (_, fn) => fn(), wardrobeIdentity: () => () => true, snapFractionalTransforms}),
+  require: () => ({wardrobeMutation: async (_, fn) => fn(), wardrobeIdentity: () => () => true, snapFractionalTransforms, reportOnce: label => reported.push(label)}),
   CommonCloneDeep: structuredClone, AssetGet: () => asset, ServerBundledItemToAppearanceItem: (...args) => decodeBundle(...args), PoseType: {DEFAULT: ''}, CanvasUpperOverflow: 100,
-  PropertyLayerOrigin: {getOriginal: () => ({'': 0})},
+  PropertyLayerOrigin: {getOriginal: () => { if (originFails) throw new TypeError('origin lookup failed'); return {'': 0}; }},
   CommonDrawComputeDrawingCoordinates: c => {assert.deepEqual(plain(c.DrawPose), []); return {X: 10, Y: 120};},
   console,
 });
@@ -349,4 +351,24 @@ plan = scan({TranslationX: 1.5});
 assert.equal(plan[0].parts[0].kind, 'convertible');
 assert.equal(plan[0].after[0].Property.TranslationX, 2);
 asset = originalAsset;
+// A failed origin lookup is not "nothing to convert": the item must stay untouched and unlisted
+// (never half-migrated, never offered for discarding), and the failure must be reported.
+{
+  asset = originalAsset;
+  const legacy = {TranslationX: 5, LayerOverrides: [{DrawingLeft: {'': 50}}]};
+  assert.equal(scan(legacy).length, 1, 'baseline: the legacy transform is listed when origins resolve');
+  originFails = true;
+  reported.length = 0;
+  assert.equal(scan(legacy).length, 0, 'a failed origin lookup leaves the item unlisted');
+  assert.ok(reported.some(label => String(label).includes('cannot resolve layer origins')), 'and reports why');
+  // Native key renames happen before the lookup; they must not be offered as a finished migration.
+  assert.equal(scan({...maps, LayerOverrides: [{DrawingLeft: 50}]}).length, 0, 'no partial migration when origins fail');
+  // The apply step keeps the untouched entry instead of throwing or half-writing it.
+  originFails = false;
+  const planned = scan(legacy);
+  originFails = true;
+  const rebuilt = migration.buildWardrobeMigrationOutfit(planned[0], character, () => 'migrate');
+  assert.deepEqual(plain(rebuilt), plain(planned[0].before), 'build keeps the original entry when origins fail');
+  originFails = false;
+}
 console.log('R132 unnamed layer editing, migrations, conflicts, idempotence, persistence and R133 compressed-map checks passed.');

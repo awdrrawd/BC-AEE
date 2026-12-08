@@ -3,6 +3,7 @@ import {getCanvasRect} from '@/core/bc';
 import {reloadWardrobeData} from '@/core/wardrobeStorage';
 import {exitWardrobe, installWardrobeSettingEffects, resetWardrobeScreen} from '@/controllers/wardrobeController';
 import {bumpWardrobeData, getWardrobeState, setWardrobeState} from '@/core/wardrobeStore';
+import {reportOnce} from '@/core/reportError';
 
 const WARDROBE_SCREEN_MODULE: string = 'Character';
 const WARDROBE_SCREEN_NAME: string = 'WardrobePlus';
@@ -27,7 +28,9 @@ function parseCompressedWardrobe(value: string): unknown[][] | null {
     if (!json) return null;
     const parsed = JSON.parse(json) as unknown;
     return Array.isArray(parsed) && parsed.every(Array.isArray) ? parsed : null;
-  } catch {
+  } catch (error) {
+    // The caller then returns the stored string unchanged, so nothing is lost; just make it visible.
+    reportOnce('parseCompressedWardrobe: stored wardrobe could not be decoded; AEE extras not added', error);
     return null;
   }
 }

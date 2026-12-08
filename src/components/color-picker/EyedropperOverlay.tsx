@@ -2,6 +2,7 @@ import {type PointerEvent as ReactPointerEvent, useEffect, useRef, useState} fro
 import {getCanvas} from '@/core/bc';
 import {t} from '@/i18n/i18n';
 import {rgbToHex} from '@/components/color-picker/colorMath';
+import {reportOnce} from '@/core/reportError';
 
 const SAMPLE = 15;
 const LOUPE_PX = 168;
@@ -66,7 +67,8 @@ export function EyedropperOverlay({onPick, onCancel}: { onPick: (hex: string) =>
     let ctx: CanvasRenderingContext2D | null;
     try {
       ctx = canvas?.getContext('2d') ?? null;
-    } catch {
+    } catch (error) {
+      reportOnce('EyedropperOverlay: getContext("2d") threw', error);
       ctx = null;
     }
     if (!canvas || !ctx) return setHover(null);
@@ -83,6 +85,7 @@ export function EyedropperOverlay({onPick, onCancel}: { onPick: (hex: string) =>
       // SecurityError == tainted canvas (cross-origin image). Anything else is a
       // transient read failure we can just skip this frame.
       if (e instanceof DOMException && e.name === 'SecurityError') setBlocked(true);
+      else reportOnce('EyedropperOverlay: getImageData failed (skipping this frame)', e);
       return setHover(null);
     }
     const center = (half * region.width + half) * 4;

@@ -1,3 +1,4 @@
+import {reportOnce} from '@/core/reportError';
 export const CHARACTER_WIDTH = 500;
 export const CHARACTER_HEIGHT = 1000;
 
@@ -7,8 +8,9 @@ export function ensureCharacterCanvas(character: Character | null | undefined) {
   try {
     CharacterLoadCanvas(character);
     character.MustDraw = false;
-  } catch {
-    // A character BC can't build yet simply renders empty this frame.
+  } catch (error) {
+    // A character BC can't build yet renders empty this frame; the cause is still reported once.
+    reportOnce('characterCanvas: CharacterLoadCanvas threw', error);
   }
 }
 
@@ -58,7 +60,8 @@ export function drawCharacterTo(
       CHARACTER_WIDTH * heightRatio * scale,
       (CHARACTER_HEIGHT - destY) * scale,
     );
-  } catch {
-    // A canvas BC is mid-rebuild on can briefly be un-drawable.
+  } catch (error) {
+    // A canvas BC is mid-rebuild on can briefly be un-drawable; the cause is still reported once.
+    reportOnce('characterCanvas: drawImage threw', error);
   }
 }

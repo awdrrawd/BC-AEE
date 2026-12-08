@@ -2,6 +2,7 @@
 // is downloaded from its host only once, then served locally on every later session.
 import {CUSTOM_FONT_FAMILY_PREFIX, type CustomFontDef, customFontFamily, customFontUrl} from '@/core/fonts';
 import {createIndexedDbOpener, requestResult, transactionComplete} from '@/core/indexedDb';
+import {reportOnce} from '@/core/reportError';
 
 const DB_NAME = 'liko-aee-fonts';
 const DB_VERSION = 1;
@@ -64,7 +65,10 @@ export function isCustomFontReady(id: string): boolean {
 }
 
 async function loadCustomFont(def: CustomFontDef): Promise<boolean> {
-  const cached = await readCachedFont(def.id).catch(() => null);
+  const cached = await readCachedFont(def.id).catch(error => {
+    reportOnce(`Font cache read failed for ${def.id}; downloading it again`, error);
+    return null;
+  });
   const buffer = cached ?? await fetchFontBytes(def);
 
   // Parse/register the font BEFORE caching. Some fonts are byte-valid but rejected by the

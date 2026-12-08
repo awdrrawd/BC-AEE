@@ -8,6 +8,7 @@ import {showToast} from '@/util/toast';
 import {t} from '@/i18n/i18n';
 import {SpsWardrobe} from './spsWardrobe';
 import {imageFileToWebp, readBackgroundBlob, writeBackgroundBlob} from '@/core/backgroundImageStore';
+import {reportOnce} from '@/core/reportError';
 
 const DEFAULT_WARDROBE_SIZE = 24;
 const EXPANDED_WARDROBE_SIZE = 96;
@@ -504,7 +505,10 @@ function setCustomBackgroundBlob(blob: Blob) {
 }
 
 async function loadCustomBackground() {
-  let blob = await readBackgroundBlob(CUSTOM_BG_ID).catch(() => null);
+  let blob = await readBackgroundBlob(CUSTOM_BG_ID).catch(error => {
+    reportOnce('Custom wardrobe background could not be read from IndexedDB', error);
+    return null;
+  });
   if (!blob) {
     // One-time migration from the old localStorage data URL representation.
     const legacy = readText(CUSTOM_BG_KEY);

@@ -65,7 +65,7 @@ function texCacheFor(gl: BCGLContext): LRUCache<string, TexInfo> {
     // Evicted textures must be released on the GPU, not just dropped from the
     // JS-side map, or every distinct drawing ever shown leaks a WebGLTexture.
     m = new LRUCache<string, TexInfo>(MASK_TEXTURE_CACHE_SIZE, (_key, ti) => {
-      try { gl.deleteTexture(ti.texture); } catch { /* context may already be lost */ }
+      try { gl.deleteTexture(ti.texture); } catch (error) { reportOnce('masking: gl.deleteTexture threw', error); }
     });
     ourTexCache.set(gl, m);
   }

@@ -1,4 +1,5 @@
 import {getCapturedLayerImages} from '@/controllers/appearancePickerController';
+import {ignoreExpected} from '@/core/reportError';
 
 const cache = new Map<string, string | null>();
 const MAX_CACHE_ENTRIES = 128;
@@ -32,7 +33,7 @@ export function getLayerThumbnail(index: number | 'all', max = 160): string | nu
   context.scale(scale, scale);
   captures.forEach(({capture, image}) => context.drawImage(image, capture.x - minX, capture.y - minY));
   let result: string | null = null;
-  try { result = canvas.toDataURL('image/png'); } catch { /* a tainted source cannot be exported */ }
+  try { result = canvas.toDataURL('image/png'); } catch (error) { ignoreExpected('layerThumbnail: toDataURL failed', error, ['SecurityError']); }
   if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value!);
   if (result) cache.set(key, result);
   return result;

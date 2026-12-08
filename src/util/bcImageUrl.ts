@@ -1,3 +1,4 @@
+import {reportOnce} from '@/core/reportError';
 // Custom-asset mods built on @sugarch/bc-asset-manager (ECHO among them) do not serve their images from BC's
 // server. They register a "BC path -> CDN URL" mapping and rewrite the URL inside BC's own drawing functions
 // (DrawImageEx, GLDrawImage, DrawGetImage, ...). A plain DOM <img> or CSS background never passes through those,
@@ -32,7 +33,7 @@ export function resolveBcImageUrl(url: string): string {
     try {
       const mapped = mapper.mapImgSrc(resolved);
       if (typeof mapped === 'string' && mapped) resolved = mapped;
-    } catch { /* a broken third-party mapper must not break the panel */ }
+    } catch (error) { reportOnce('bcImageUrl: third-party mapImgSrc threw; using the unmapped url', error); }
   }
   return resolved.startsWith(NO_MAP_PREFIX) ? resolved.slice(NO_MAP_PREFIX.length) : resolved;
 }

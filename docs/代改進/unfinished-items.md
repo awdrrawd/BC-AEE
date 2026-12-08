@@ -2,17 +2,55 @@
 
 [文件索引](../README.md) · [互動架構圖](https://awdrrawd.github.io/BC-AEE/docs/architecture/index.html)
 
-架構層級的改善另見[架構檢查與調整順序](./architecture-review.md)。
+架構層級的改善另見[架構檢查與調整順序](./architecture-review.md)。需求來源見 [dev 功能訴求與移植計畫](./dev-review.md)。
 
-## 雲端衣櫃與繪圖可靠性（dev 功能訴求）
+本文件只記錄尚未完成或尚未找到可靠解法的功能。已完成的架構與實作不保留試錯紀錄，改寫到對應的正式文件。
+
+優先順序：第 1 項最優先，其餘依編號。每項的狀態以該項內標註的日期為準；2026-12-08 重新核對了第 1 項與第 7 項的現況，其餘項目仍沿用 2026-09 的彙整，未重新以程式與實機逐項驗證。
+
+## 1. 靜默 catch 與錯誤隱藏（最優先）
+
+### 原則
+
+`catch` 的目的是讓遊戲不因這個錯誤而崩潰，不是讓錯誤消失。AEE 的 bug（例如 `TypeError`）若與 BC 切換畫面時的暫時性失敗看起來一樣，出問題時主控台就什麼都沒有。處理方式依情境分三種，工具都在 `src/core/reportError.ts`：
+
+1. **已知且無害的特定錯誤**（已被釋放的指標捕捉、tainted canvas、格式嗅探時的解析失敗）：用 `ignoreExpected(label, error, names)` 或 `ignoreParseError(label, error)`，只放行具名的錯誤，其餘照常回報。
+2. **其他吞掉的錯誤**：用 `reportOnce(label, error)`。保留完整 error 與 stack，流程照舊繼續；同一呼叫點最多 3 則不同訊息，每幀執行的程式不會洗版。
+3. **「失敗」與「沒有資料」意義不同**：不能回傳預設值後再把預設值寫回去。失敗時要保留原資料並回報。
+
+空 catch（包含只有註解的）不再接受，由 ESLint `no-restricted-syntax` 擋下（含空的 `.catch(() => {})`）。理由寫進回報的 `label`，不要只寫註解。涵蓋範圍是 `src/**/*.{ts,tsx}`；`.js` 不受 ESLint 檢查。
+
+### 2026-12-08 現況
+
+`src/` 共 192 個 catch（含 `.catch(`）。TS／TSX 的空 catch 已清為 0。過廣的 `try`（包住大段 AEE 邏輯）優先處理，已改為回報或縮窄到具名錯誤的包括：
+
+- `aeePresence` 聊天訊息處理：原本把整個 handler 的錯誤當成「第三方 payload 格式錯誤」吞掉，現在只有非 JSON 保持靜默。
+- `AssetPartsSearchPanel` 影像邊界計算（13 行 try）、`characterCanvas` 的 `drawImage`、`uiController` 三處 `AppearanceMenuBuild`／`AppearancePreviewBuild`、`CharacterPreview` 重建畫布、`mask-system` 預載角色畫布。
+- 指標捕捉（`input.ts`、`pointerDragController`、`dragScroll`）只放行 `InvalidStateError`／`NotFoundError`；縮圖匯出只放行 `SecurityError`。
+- `layeringHideController`：WCE 設定存在但讀不出來時，原本回傳空預設值，之後寫回會覆蓋玩家與 WCE 共用的 `WCEOverrides`。現在保持原值、不同步、回報警告，當次覆寫仍然生效。
+- `wardrobeMigration`：查詢圖層原點失敗時，該物品保持原樣、不列入清單並回報。原本會被當成「沒事」，若同時有鍵名更新會變成只改一半。刻意不標成 `conflict`，因為對話框預設把 conflict 當成「捨棄」，暫時性失敗會因此丟掉舊資料。
+- `appearancePickerController.alphaData`：只有 `SecurityError` 快取為「沒有邊界」，其他失敗 2 秒後重試。
+- 格式嗅探（`wardrobeFile`、`appearanceBundle`）只放行解析錯誤，其餘回報；流程不變。
+- `readJson`：JSON 損毀或形狀不符時，先把原字串另存到 `liko-aee-corrupt:<key>`（只保留第一份、上限 20 萬字元、不自動刪除），再回傳預設值。這是新定的規則，仍可調整。
+- 另有 `bc.ts`、`layerLabels`、`propertySanitize`、`clothSourceFilterController`、`wardrobeHooks`、`fontStore`、`backgroundController`、`wardrobeStorage`、`studioOauth`、`removeKey` 等補上回報。
+
+回歸測試：`scripts/test-silent-catch.mjs`，以及 `test-r132-layer-migration.mjs` 內的遷移失敗案例。已用還原舊行為的方式確認這些測試會失敗。
+
+### 尚未處理
+
+1. **`i18n/flags-engine.js`**：AEE 自行維護（檔頭過去誤標為上游產生，已更正）。旗幟圖片載入失敗的兩處空 `.catch(() => {})` 已改為每種原因只警告一次；`get`／`status` 對不支援國家的 `catch` 屬於預期情況，保留。此檔不受 ESLint 檢查，要擋空 catch 需另外納入規則範圍。
+2. **保留的少數有理由 catch**：`storage.ts` 的 `area()`（存取 `localStorage` 屬性本身會丟錯）、`hiddenArousalHook` 與 `appearanceHooks` 約 450 行（讀取未宣告的 BC 全域）、`bcImageCompat.nowMs`、`library.ts` 的 `peekLibraryPage`（預期的帳號切換錯誤）。尚未實機逐項驗證。
+3. **Hook 吞錯的語意**：`AppearanceRun`、`ItemColorFireExit` 吞掉 `next(args)` 的例外後回傳 `undefined`，可能是 BC 或其他 mod 的錯誤，也可能讓 BC 狀態只做一半。需實機確認哪些情境真的會丟例外，再決定縮小範圍或改成明確的降級處理。
+4. **`readJson` 備份的清理時機**：目前不自動刪除，需決定是否在設定頁提供檢視／清除。儲存原則已記錄於[設定與資料儲存原則](../說明/settings-storage.md)。
+5. **無綁定 `catch {`**：目前仍有數十處，多為上述有理由的情況。ESLint 尚無內建規則可只禁止它而不誤傷；待 2 處理完再評估。
+
+## 2. 雲端衣櫃與繪圖可靠性（dev 功能訴求）
 
 本輪已實作單槽索引、100→984 容量、等待保存、SPS metadata 隔離、帳號範圍認證、繪圖 session 與內容 hash 圖片；正式行為見 [SPS 衣櫃](../說明/sps-wardrobe.md) 與 [SPS 自由繪圖](../說明/sps-free-draw.md)。
 
 仍需完成遊戲內驗收、伺服器條件提交或等效的跨裝置衝突機制、舊記錄的安全清理。SPS cursor 分頁契約已核對並補上測試。請測試不同 AEE 版本共存、網路中斷及其他模組在繪圖預覽期間保存角色的情境。需求來源見 [dev 功能訴求與移植計畫](./dev-review.md)。
 
-本文件只記錄尚未完成或尚未找到可靠解法的功能。已完成的架構與實作不保留試錯紀錄，改寫到對應的正式文件。
-
-## 1. 面板收納動畫統一
+## 3. 面板收納動畫統一
 
 ### 目前狀態
 
@@ -41,48 +79,31 @@
 - 圖層管理器開啟／關閉。
 - 快速連點開關時不閃跳、不留下透明但可點擊的 DOM。
 
-## 2. 舊 CustomDraw 批次遷移
+## 4. 舊 CustomDraw 批次遷移
 
 - 已提供目前選取衣櫃的手動批次遷移：先下載備份，所有圖片上傳成功後才替換引用。其他衣櫃與目前穿戴人物不自動掃描；仍待真實遊戲驗收。
 - 來源：[SPS 自由繪圖](../說明/sps-free-draw.md)。
 
-## 3. 圖片與雲端記錄資源管理
+## 5. 圖片與雲端記錄資源管理
 
 - SPS 繪圖來源改用最多 96 筆的 Data URL LRU，避免撤銷仍被 BC 引用的 Blob URL；本地匯入仍正常撤銷短期 URL。
 - 尚需實機量測 BC／遮罩等其他快取的總記憶體。雲端舊圖片與衣櫃記錄保留；已加入唯讀衣櫃封存、未引用紀錄報告，以及透過既有匯入預覽還原的路徑，尚不執行刪除。跨裝置競爭與服務端一致性限制仍待解決。
 - 來源：[SPS 自由繪圖](../說明/sps-free-draw.md)、[SPS 衣櫃](../說明/sps-wardrobe.md)。
 
-## 4. 全域 AccountUpdate 容量保護
+## 6. 全域 AccountUpdate 容量保護
 
 - 自由繪圖現有預警不能涵蓋其他模組或道具造成的完整 payload 超限。
 - 待在共用人物保存／AccountUpdate 層檢查實際傳輸資料，並回報來源與大小；文件記錄約 180K，實作前應重新核對遊戲限制。
 - 來源：[SPS 自由繪圖](../說明/sps-free-draw.md)。
 
-## 5. 靜默 catch 與錯誤隱藏
+## 7. ESLint 10／React Hooks 7 規則遷移
 
-2026-12-08 檢查 `src/`（約 163 個 catch、28 個 `.catch(`）。第一批低風險修正已完成：新增 `src/core/reportError.ts` 的 `reportOnce(label, error)`，
-把「無記錄」的吞錯改成吞錯加記錄（完整 error 物件、每個呼叫點最多 3 則不同訊息，不洗版），涵蓋 BC 畫布重繪、`mask-system` 的 `/* ignore */`、
-`AppearanceRun`／`ItemColorFireExit`／`AppearancePreviewCleanup`／`DrawArousalMeter` 的 hook 包裝，以及 `readText`／`readJson`。行為不變，只增加可見性。
-
-以下項目會改變行為或需要實機驗證，尚未處理：
-
-1. **`readJson` 損毀資料備份**：JSON 損毀或形狀不符時目前只警告並回傳預設值，下次寫入仍會覆蓋原資料。需決定是否先把原字串另存一份備份（要定 key 命名與清理時機）。
-2. **`alphaCache` 不快取失敗**（`appearancePickerController.ts`，`catch { result = null }` 之後仍 `alphaCache.set`）：暫時性失敗會被永久快取成「沒有邊界」。直接不快取會讓永久失敗（tainted canvas）每次都重算，需區分 `SecurityError` 與暫時性錯誤再決定。
-3. **`wardrobeMigration.ts` `originalLayerPositions` 的 `catch { return result; }`**：遷移流程把失敗當成正常結束。應改為標成 `conflict` 或中止該槽，需補遷移測試。
-4. **格式嗅探只攔預期錯誤**：`importExportController.ts`（貼上剪貼簿）、`wardrobeFile.ts`、`appearanceBundle.ts` 的 catch 會把任何例外當成「格式不符」。應只攔 `SyntaxError`，其餘記錄或重拋。
-5. **靜默回傳預設值的 catch**：`clothSourceFilterController.ts`、`layeringHideController.ts`、`hooks/wardrobeHooks.ts`、`core/propertySanitize.ts`、`core/bc.ts`（約 102、401 行）、`i18n/flags-engine.js` 等，逐一確認「失敗」與「沒有資料」是否需要區分。
-6. **仍保留的有理由空 catch**：約 25 處有明確理由的註解（指標捕捉已釋放、context 已遺失、畫面切換中等）尚未逐項驗證，`uiController.ts` 約 625／637／658 行的 `AppearanceMenuBuild` 亦同。
-7. **ESLint 規則**：待 5、6 處理完後，啟用 `no-empty` 的 `allowEmptyCatch: false`，並禁止無綁定的 `catch {`，之後空 catch 必須用 `reportOnce` 或寫明理由。現在啟用會讓約 25 處既有空 catch 全部失敗。
-8. **Hook 吞錯的語意**：`AppearanceRun`、`ItemColorFireExit` 吞掉 `next(args)` 的例外後回傳 `undefined`，可能是 BC 或其他 mod 的錯誤，也可能讓 BC 狀態只做一半。需實機確認哪些情境真的會丟例外，再決定縮小範圍或改成明確的降級處理。
+使用 `reactHooks.configs.flat['recommended-latest']`，避免誤用 legacy plugins 陣列設定。新版啟用的 `use-memo`、`refs`、`immutability`、`set-state-in-effect` 暫設為 warning；Hooks 呼叫順序與依賴檢查保持既有設定。此次檢查有 41 則 Compiler 規則警告，尚未解決，需逐項調整並驗證拖曳、面板切換、衣櫃與外部資料同步後，才恢復為 error。不可用批次移動到 effect 或延遲 setState 的方式僅消除警告。
 
 ## 持續追蹤與驗證狀態
 
-本清單於 2026-09-02 依 DOCS 彙整，未重新以程式與實機逐項驗證。上游文字變形與 LSCG 面板穩定性移至[相容性追蹤](../持續追蹤/upstream-compatibility.md)；頭髮／五官白名單退場與遊戲內驗收另見[白名單追蹤](../持續追蹤/transform-whitelist.md)。
+第 2 至 6 項於 2026-09-02 依 DOCS 彙整，未重新以程式與實機逐項驗證；第 1 項與第 7 項已於 2026-12-08 核對。上游文字變形與 LSCG 面板穩定性移至[相容性追蹤](../持續追蹤/upstream-compatibility.md)；頭髮／五官白名單退場與遊戲內驗收另見[白名單追蹤](../持續追蹤/transform-whitelist.md)。
 
 ## 已完成實作說明索引
 
 - 服裝／道具拾取、詳細標籤、懸停閃爍與外框：[外觀拾取與懸停](../說明/appearance-picking-and-hover.md)
-
-## ESLint 10／React Hooks 7 規則遷移
-
-使用 `reactHooks.configs.flat['recommended-latest']`，避免誤用 legacy plugins 陣列設定。新版啟用的 `use-memo`、`refs`、`immutability`、`set-state-in-effect` 暫設為 warning；Hooks 呼叫順序與依賴檢查保持既有設定。此次檢查有 41 則 Compiler 規則警告，尚未解決，需逐項調整並驗證拖曳、面板切換、衣櫃與外部資料同步後，才恢復為 error。不可用批次移動到 effect 或延遲 setState 的方式僅消除警告。

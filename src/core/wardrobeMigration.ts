@@ -2,6 +2,7 @@ import {wardrobeMutation, wardrobeIdentity} from './wardrobeMutation';
 import type {WardrobeSource} from '@/core/wardrobeStorage';
 import type {AeeLayerOverride} from '@/core/types';
 import {snapFractionalTransforms} from '@/core/propertySanitize';
+import {reportOnce} from '@/core/reportError';
 
 const LEGACY_TRANSFORMS = ['DrawingLeft', 'DrawingTop', 'ScaleX', 'ScaleY', 'Rotation'] as const;
 type LegacyTransform = typeof LEGACY_TRANSFORMS[number];
@@ -35,6 +36,18 @@ export interface WardrobeMigrationSlot {
   after: ItemBundle[];
   changedItems: number;
   parts: WardrobeMigrationPart[];
+}
+
+/**
+ * The legacy layer origins could not be resolved, so the legacy transforms cannot be converted.
+ * That is not "nothing to convert": the item must be left untouched (and listed again next time),
+ * never reported as migrated or discarded on the strength of a failed lookup.
+ */
+class LegacyOriginsUnavailable extends Error {
+  constructor(cause: unknown) {
+    super('Legacy layer origins are unavailable', {cause});
+    this.name = 'LegacyOriginsUnavailable';
+  }
 }
 
 function legacyNumber(value: unknown): number | null {
@@ -84,9 +97,10 @@ function originalLayerPositions(character: Character, asset: Asset, property: Re
       );
       x = coordinates.X;
       y = coordinates.Y - CanvasUpperOverflow;
-    } catch {
+    } catch (error) {
       // Some incomplete preview characters cannot resolve BodyStyle.DrawOffset;
       // the official layer origin above remains a safe fallback.
+      reportOnce('Wardrobe migration: draw coordinates unavailable; using the official layer origin', error);
     }
     return {
       name,
@@ -175,7 +189,10 @@ function expandCompressedLayerMaps(entry: ItemBundle, character: Character): voi
   let decoded: Record<string, unknown> | undefined;
   try {
     decoded = ServerBundledItemToAppearanceItem(character.AssetFamily, CommonCloneDeep(entry))?.Property as Record<string, unknown> | undefined;
-  } catch { /* left compressed; the caller reports a conflict instead of overwriting */ }
+  } catch (error) {
+    // Left compressed; the caller reports a conflict instead of overwriting.
+    reportOnce('Wardrobe migration: compressed layer maps could not be expanded', error);
+  }
   for (const key of LAYER_KEYED_FIELDS) {
     const map = decoded?.[key];
     if (typeof property[key] === 'string' && map && typeof map === 'object') property[key] = {...map} as Record<string, number>;
@@ -292,7 +309,10 @@ function migrateLegacyEntry(entry: ItemBundle, character: Character): {layers: n
     conflict: true,
   };
   let origins: ReturnType<typeof originalLayerPositions>;
-  try { origins = originalLayerPositions(character, asset, property); } catch { return result; }
+  try { origins = originalLayerPositions(character, asset, property); } catch (error) {
+    reportOnce(`Wardrobe migration: cannot resolve layer origins of ${entry.Group}/${entry.Name}; leaving the item unchanged`, error);
+    throw new LegacyOriginsUnavailable(error);
+  }
 
   overrides.forEach((raw, index) => {
     if (!raw || typeof raw !== 'object' || !origins[index]) return;
@@ -354,8 +374,15 @@ export function buildWardrobeMigrationOutfit(
   for (const part of slot.parts) {
     const mode = modeOf(part);
     // "migrate" is refused for conflicts: restoring them would guess or overwrite newer data.
-    if (mode === 'migrate' && part.kind === 'convertible') migrateEntry(outfit[part.bundleIndex], character);
-    else if (mode === 'discard') discardLegacyEntry(outfit[part.bundleIndex], character);
+    if (mode === 'migrate' && part.kind === 'convertible') {
+      const copy = CommonCloneDeep(outfit[part.bundleIndex]);
+      try {
+        migrateEntry(copy, character);
+        outfit[part.bundleIndex] = copy;
+      } catch (error) {
+        if (!(error instanceof LegacyOriginsUnavailable)) throw error; // keep the untouched entry
+      }
+    } else if (mode === 'discard') discardLegacyEntry(outfit[part.bundleIndex], character);
   }
   return outfit;
 }
@@ -366,8 +393,13 @@ export function scanWardrobeMigration(source: WardrobeSource, character: Charact
     const before = CommonCloneDeep(source.outfitAt(index));
     if (!before.length) continue;
     const parts = before.flatMap((entry, bundleIndex): WardrobeMigrationPart[] => {
-      const {layers, fields, conflict} = migrateEntry(CommonCloneDeep(entry), character);
-      return layers ? [{bundleIndex, group: entry.Group, name: entry.Name, layers, fields, kind: conflict ? 'conflict' : 'convertible'}] : [];
+      try {
+        const {layers, fields, conflict} = migrateEntry(CommonCloneDeep(entry), character);
+        return layers ? [{bundleIndex, group: entry.Group, name: entry.Name, layers, fields, kind: conflict ? 'conflict' : 'convertible'}] : [];
+      } catch (error) {
+        if (error instanceof LegacyOriginsUnavailable) return []; // already reported; the item stays as it is
+        throw error;
+      }
     });
     if (!parts.length) continue;
     const slot: WardrobeMigrationSlot = {

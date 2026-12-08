@@ -66,6 +66,7 @@ function client() {
     return context.exports;
   }
   const constants = load('src/components/mask-system/constants.ts');
+  deps['@/core/reportError'] = {reportOnce() {}, ignoreParseError() {}};
   deps['../constants'] = constants;
   deps['@/core/settings'] = {settings: {enableFreeDraw: {get: () => enabled}}};
   deps['./lifecycle'] = {slotLoad: async i => calls.push(`load:${i}`), slotExit: () => calls.push('exit')};

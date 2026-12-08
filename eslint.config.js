@@ -30,6 +30,19 @@ export default tseslint.config([
       'react-hooks/set-state-in-effect': 'warn',
       // Verbose logging goes through the single debug switch in src/core/debug.ts.
       'no-console': ['error', {allow: ['warn', 'error', 'info']}],
+      // A catch exists to keep the game running, not to hide the cause. An empty handler (a comment
+      // does not count) is not allowed: report with reportOnce / ignoreExpected / ignoreParseError
+      // from src/core/reportError.ts, which swallow the failure but keep the real error visible.
+      'no-restricted-syntax': ['error',
+        {
+          selector: 'CatchClause > BlockStatement[body.length=0]',
+          message: 'Empty catch hides the real error. Use reportOnce(), ignoreExpected() or ignoreParseError() from @/core/reportError.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='catch'] > :function[body.type='BlockStatement'][body.body.length=0]",
+          message: 'An empty .catch() handler hides the real error. Use reportOnce() from @/core/reportError.',
+        },
+      ],
     },
     languageOptions: {
       ecmaVersion: 2020,

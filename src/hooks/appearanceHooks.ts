@@ -414,12 +414,14 @@ export function installAppearanceHooks() {
           .forEach(character => {
             try {
               CharacterDelete(character);
-            } catch {
+            } catch (deleteError) {
               // Continue deleting other preview characters.
+              reportOnce('AppearancePreviewCleanup: CharacterDelete threw for a preview character', deleteError);
             }
           });
-      } catch {
+      } catch (listError) {
         // Ignore preview list cleanup failures.
+        reportOnce('AppearancePreviewCleanup: could not enumerate preview characters', listError);
       }
     }
   });

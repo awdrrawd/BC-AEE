@@ -8,6 +8,7 @@
 // a URL there makes every viewer's browser contact a host the sender chose (IP disclosure, presence tracking).
 
 import {LRUCache} from '../lruCache';
+import {reportOnce} from '@/core/reportError';
 
 // 3.3 MB of image bytes (the SPS slot limit) is ~4.4M base64 chars; leave headroom for the data: prefix.
 export const MAX_DRAW_SOURCE_CHARS = 4_600_000;
@@ -26,7 +27,7 @@ export function drawImageSource(source: unknown): string | null {
   try {
     const text = typeof LZString !== 'undefined' ? LZString.decompressFromBase64(source) : null;
     if (text && text.length <= MAX_DRAW_SOURCE_CHARS && ALLOWED_DATA_URL.test(text)) decoded = text;
-  } catch { /* malformed payload from another client: treat as invalid */ }
+  } catch (error) { reportOnce('drawImageSource: payload could not be decoded; treating it as invalid', error); }
   verdicts.set(source, decoded);
   return decoded;
 }

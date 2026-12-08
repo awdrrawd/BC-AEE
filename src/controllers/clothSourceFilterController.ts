@@ -3,6 +3,7 @@ import {t} from '@/i18n/i18n';
 import {GAME_ICONS, SCE_BADGE_ICON} from '@/components/icons/iconSources';
 import {ECHO_BURGER_DATAURL, SOURCE_FALLBACK_EMOJI} from '@/components/icons/clothSourceIcons';
 import {VANILLA_CLOTH_ASSETS} from '@/core/vanillaClothAssets';
+import {reportOnce} from '@/core/reportError';
 
 /**
  * Source filter for the clothing grid (Cloth / Permissions mode).
@@ -80,7 +81,8 @@ let filteredCache: {ref: unknown; length: number; hidden: string; sig: string; r
 function modLoaded(name: string): boolean {
   try {
     return bcModSdk.getModsInfo().some(mod => mod.name === name);
-  } catch {
+  } catch (error) {
+    reportOnce(`modLoaded(${name}): bcModSdk.getModsInfo() threw; treating the mod as absent`, error);
     return false;
   }
 }

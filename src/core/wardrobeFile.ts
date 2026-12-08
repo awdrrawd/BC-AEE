@@ -1,4 +1,5 @@
 import {sanitizeHeartLock} from '@/util/heartLock';
+import {ignoreParseError} from '@/core/reportError';
 import type {PendingImport, WardrobeSlotMeta} from '@/core/types';
 import {decodeBundles} from '@/util/appearanceBundle';
 import {recoverSpsArchive} from '@/core/spsMaintenance';
@@ -95,8 +96,9 @@ export async function parseWardrobeFile(text: string): Promise<PendingImport[] |
   let parsed: unknown = null;
   try {
     parsed = JSON.parse(trimmed);
-  } catch {
-    /* not JSON: fall through to the code reader */
+  } catch (error) {
+    // Not JSON: fall through to the code reader. Only a SyntaxError is that expected answer.
+    ignoreParseError('parseWardrobeFile: unexpected error while sniffing JSON', error);
   }
 
   if (parsed && typeof parsed === 'object' && 'format' in parsed && parsed.format === 'aee-sps-archive') {

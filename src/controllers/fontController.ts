@@ -11,6 +11,7 @@ import {t} from '@/i18n/i18n';
 import {showToast} from '@/util/toast';
 
 
+import {reportOnce} from '@/core/reportError';
 export function initItemFonts() {
   // When a font finishes loading (or the cache is cleared), redraw so items pick up the change.
   subscribeFonts(refreshTextCharacters);
@@ -101,8 +102,9 @@ function refreshTextCharacters() {
   for (const character of characters) {
     try {
       if (character) CharacterRefresh(character, false, false);
-    } catch {
+    } catch (error) {
       // Skip characters that can't be refreshed (e.g. not fully loaded yet).
+      reportOnce('font: refresh character text', error);
     }
   }
 }

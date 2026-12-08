@@ -11,7 +11,7 @@ const storageCode = transpile('../src/core/storage.ts');
 function load(saved) {
   const localStorage = {getItem: () => JSON.stringify(saved), setItem: () => {}};
   const storage = {};
-  vm.runInNewContext(storageCode, {exports: storage, localStorage});
+  vm.runInNewContext(storageCode, {exports: storage, localStorage, require: name => name === '@/core/reportError' ? {reportOnce() {}} : {}});
   const exports = {};
   vm.runInNewContext(code, {exports, require: name => name === '@/core/storage' ? storage : {}, localStorage});
   return exports.settings;

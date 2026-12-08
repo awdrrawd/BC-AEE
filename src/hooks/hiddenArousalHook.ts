@@ -1,5 +1,6 @@
 import bcAeeModSdk from '@/modsdk';
 import {settings} from '@/core/settings';
+import {reportOnce} from '@/core/reportError';
 
 const REGISTRY_KEY = '__hotfix_HiddenArousal';
 
@@ -44,8 +45,9 @@ export function installHiddenArousalHook() {
       for (const provider of Object.values(registry.providers)) {
         try {
           if (provider()) return;
-        } catch {
+        } catch (error) {
           // A broken or unloading provider must not prevent the remaining HUD from rendering.
+          reportOnce('DrawArousalMeter provider threw', error);
         }
       }
       return next(args);

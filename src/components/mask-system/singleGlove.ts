@@ -10,6 +10,7 @@ import {SG_MASK_DATAURL, SG_ITEM_DATAURL} from './assets';
 import {MaskImageProviders, TRANSPARENT_DATAURL, bustMaskTexture, addPreviewRule, getBuildingChar} from './masking';
 import {maskLabel} from './translations';
 import {safeCurrentCharacter} from './freeDraw/currentCharacter';
+import {reportOnce} from '@/core/reportError';
 
 // The glove mask ships as ONE 1000x1000 image: right hand occupies x 0..500,
 // left hand x 500..1000 (full height). BC's TextureMask expects a body-sized
@@ -50,7 +51,7 @@ function ensureMaskCrops(attempt = 1) {
     bustMaskTexture();
     if (typeof CharacterLoadCanvas === 'function') {
       const C = safeCurrentCharacter();
-      if (C) setTimeout(() => { try { CharacterLoadCanvas(C); } catch { /* ignore */ } }, 0);
+      if (C) setTimeout(() => { try { CharacterLoadCanvas(C); } catch (error) { reportOnce('single glove: rebuild canvas after crop', error); } }, 0);
     }
   });
   img.addEventListener('error', () => {
@@ -183,6 +184,6 @@ export function reconcileSingleGlove(C: Character | null) {
   lastSig.set(key, sig);
   bustMaskTexture();
   if (typeof CharacterLoadCanvas === 'function') {
-    setTimeout(() => { try { CharacterLoadCanvas(C); } catch { /* ignore */ } }, 0);
+    setTimeout(() => { try { CharacterLoadCanvas(C); } catch (error) { reportOnce('single glove: rebuild canvas', error); } }, 0);
   }
 }

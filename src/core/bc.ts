@@ -1,6 +1,7 @@
 import type {AeeLayerOverride, CanvasRect, LayerId, LayerOverrideKey, LayerPositionOverride} from '@/core/types';
 import {runtime} from '@/core/runtime';
 import {clamp} from '@/util/math';
+import {reportOnce} from '@/core/reportError';
 
 // Body groups that AEE must NOT expose transform controls for.
 // R131 opened Pussy/Penis for native layer transforms, so they are intentionally
@@ -272,8 +273,9 @@ export function setLayerOverride(item: Item, layerIdx: LayerId, key: LayerOverri
     if (character) {
       try {
         CharacterLoadCanvas(character);
-      } catch {
+      } catch (error) {
         // BC canvas refresh failures should not break the UI.
+        reportOnce('layer opacity: refresh canvas', error);
       }
     }
     return;
@@ -296,8 +298,9 @@ export function refreshAfterLayerEdit() {
     runtime.itemColorDirty = true;
     try {
       CharacterLoadCanvas(runtime.itemColorChar);
-    } catch {
+    } catch (error) {
       // BC canvas refresh failures should not break the UI.
+      reportOnce('layer edit: refresh item colour canvas', error);
     }
   }
 }
@@ -308,8 +311,9 @@ export function refreshCurrentCharacter(loadCanvas = false) {
   try {
     if (loadCanvas) CharacterLoadCanvas(character);
     else CharacterRefresh(character, false, false);
-  } catch {
+  } catch (error) {
     // Refresh can fail while BC is changing screens.
+    reportOnce('refreshCurrentCharacter', error);
   }
 }
 

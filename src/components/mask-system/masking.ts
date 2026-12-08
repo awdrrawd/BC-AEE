@@ -6,6 +6,7 @@ import {NAKED_DATAURL} from './assets';
 import {LRUCache} from './lruCache';
 import {installTransformedMaskHooks} from './transformedMasks';
 import {refreshCharactersForLegacyImage, seedDrawImage, setLegacyGlImage, uploadImageToTexture, usesImageCache} from '@/core/bcImageCompat';
+import {reportOnce} from '@/core/reportError';
 import {
   DRAW_GROUP_PREFIX,
   MASK_IMAGE_CACHE_SIZE,
@@ -77,7 +78,7 @@ function refreshCharactersAfterDecode(img: HTMLImageElement) {
   try {
     if (!usesImageCache()) { refreshCharactersForLegacyImage(img); return; }
     for (const c of Character) if (characterUsesOurMasks(c)) c.MustDraw = true;
-  } catch { /* ignore */ }
+  } catch (error) { reportOnce('mask: flag characters after decode', error); }
 }
 
 function ensureDecoded(dataUrl: string): HTMLImageElement {
@@ -204,7 +205,7 @@ function clearMaskCaches() {
       const gl2 = (GLDrawCanvas.getContext('webgl2') || GLDrawCanvas.getContext('webgl')) as BCGLContext | null;
       if (gl2 && gl2 !== LastGL && gl2.maskCache) gl2.maskCache.clear();
     }
-  } catch { /* ignore */ }
+  } catch (error) { reportOnce('mask: clear GL mask caches', error); }
 }
 
 // 2D item-menu preview thumbnails go through DrawGetImage. We inject our own

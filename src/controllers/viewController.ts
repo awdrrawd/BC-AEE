@@ -4,6 +4,7 @@ import {getState, mutateState} from '@/core/store';
 import {getViewSettings} from '@/core/viewSettings';
 import {runtime} from '@/core/runtime';
 import {isInAppearanceScreen, updateAppearanceScreenState} from '@/core/appearanceScreenMachine';
+import {reportOnce} from '@/core/reportError';
 import {
   loadBgImage,
   openBgSettings,
@@ -142,8 +143,9 @@ export function applyPose(index: number) {
     mutateState(draft => {
       draft.pose.activeIndex = index;
     });
-  } catch {
+  } catch (error) {
     // Ignore pose errors for unsupported screens.
+    reportOnce('pose: apply active pose', error);
   }
 }
 

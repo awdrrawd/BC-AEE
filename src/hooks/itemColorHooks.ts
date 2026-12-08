@@ -18,6 +18,7 @@ import {commitAppearancePickerFrame, drawAppearancePickerOutline, handleAppearan
 import {drawAboveGridIfNeeded} from '@/controllers/backgroundController';
 import {restoreItemFromColorBackup} from '@/core/itemColorCancel';
 import {diagLog, diagTable} from '@/core/debug';
+import {reportOnce} from '@/core/reportError';
 
 export function installItemColorHooks() {
   let craftingColorSession: CraftingColorSession | null = null;
@@ -96,8 +97,7 @@ export function installItemColorHooks() {
     try {
       restoreItemFromColorBackup(ItemColorItem, ItemColorBackup, AppearanceItemParse);
     } catch (error: unknown) {
-      console.warn('[AEE] Failed to restore the item on colour Cancel:',
-        error instanceof Error ? error.message : String(error));
+      reportOnce('Failed to restore the item on colour Cancel', error);
     }
   };
   bcAeeModSdk.hookFunction('ItemColorExitClick', 0, (args, next) => {
@@ -125,8 +125,7 @@ export function installItemColorHooks() {
       }
       result = next(args);
     } catch (error: unknown) {
-      console.warn('[AEE] ItemColorFireExit chain error (suppressed):',
-        error instanceof Error ? error.message : String(error));
+      reportOnce('ItemColorFireExit chain error', error);
       result = undefined;
     } finally {
       craftingColorSession = null;

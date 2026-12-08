@@ -6,6 +6,7 @@
 import type {AnyProps, Slot} from './types';
 import {VIS_SLOTS, PROP_KEY, PROP_SPS_KEY, MPRIO_MIN, MPRIO_MAX, MPRIO_BAR_X, MPRIO_BAR_W, MASK_PRIORITY} from '../constants';
 import {A, getActiveSession, invalidateSlot, findSlotItem} from './slots';
+import {reportOnce} from '@/core/reportError';
 
 // Property key on the DrawingBoard item that remembers this slot's mask
 // priority across on/off toggles + reloads (and syncs to other players).
@@ -60,9 +61,9 @@ export function syncCharacterToRoom(C: Character | null, ...groups: (AssetGroupN
       const name = g as unknown as string;
       if (!name || seen.has(name)) continue;
       seen.add(name);
-      try { ChatRoomCharacterItemUpdate(C, g as AssetGroupName); } catch { /* ignore */ }
+      try { ChatRoomCharacterItemUpdate(C, g as AssetGroupName); } catch (error) { reportOnce('free draw mask toggle: item update', error); }
     }
-  } catch { /* ignore */ }
+  } catch (error) { reportOnce('free draw mask toggle: group loop', error); }
 }
 
 // Groups whose worn item can change for a slot: the board itself, its mask

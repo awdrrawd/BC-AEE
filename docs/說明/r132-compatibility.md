@@ -1,6 +1,6 @@
 # R132 相容性調整
 
-最初以提供的 `Bondage-College-Mirror-bondageclub` R132Beta3 原始碼及 `bc-stubs@132.0.0-Beta.3` 完成適配，2026-09-18 再核對正式 R132 快照。這是 R132 專用分支，未宣告向下相容 R131。
+最初以提供的 `Bondage-College-Mirror-bondageclub` R132Beta3 原始碼及 `bc-stubs@132.0.0-Beta.3` 完成適配，2026-09-18 再核對正式 R132 快照。當時是 R132 專用分支，未宣告向下相容 R131。本文件依序記錄 R132、R133 與 R134 的適配；目前 main 的型別與 hook 基準為 R134（見文末）。
 
 ## 已修正
 
@@ -14,7 +14,7 @@
 | 自訂槽位操作 | `InventoryRemove` 支援槽位陣列，新增 `InventoryRemoveItems` 入口並回傳移除項目陣列 | 批次及直接項目移除皆沿用 AEE 能力檢查，保留一般 BC 項目的操作與回傳值 |
 | 衣櫃製作資料 | 裝備上的 Craft 改為精簡資料 | 補充資料型別使用 `ItemBundle['Craft']`，不再要求完整 `CraftingItem` |
 
-型別依賴固定到 Beta3，避免用 R131 宣告掩蓋參數變更。建置產物 `dist/assets/app.js` 隨分支更新。
+型別依賴固定到 Beta3，避免用 R131 宣告掩蓋參數變更。
 
 ## 已核對、不需套用 ECHO 修補的部分
 
@@ -53,11 +53,11 @@
 
 2026-09-16 驗證結果：27/27 回歸腳本、6/6 架構瀏覽器測試通過；型別、建置、文件連結、翻譯檢查通過。瀏覽器測試使用 `PLAYWRIGHT_CHANNEL=msedge`（本機沒有 Playwright 內附 Chromium）。Lint 為 0 errors，保留現有 41 個 React 警告；建置仍有 ModSDK CommonJS／ESM 與 chunk 大小警告，翻譯檢查仍有其他語言既有缺字提示。
 
-2026-09-18 正式版補正驗證：28/28 回歸腳本、6/6 架構瀏覽器測試通過；型別、建置、文件連結及翻譯檢查通過。新增測試涵蓋五種未命名圖層讀寫（有／無原生 Layering API）、舊鍵／舊 override／混合格式、衝突與缺少資產、重複遷移、儲存失敗回復及過期預覽。Lint 仍為 0 errors、41 個既有警告；建置與其他語言缺字提示同前。發布產物 `dist/assets/app.js` 已重新建置。
+2026-09-18 正式版補正驗證：28/28 回歸腳本、6/6 架構瀏覽器測試通過；型別、建置、文件連結及翻譯檢查通過。新增測試涵蓋五種未命名圖層讀寫（有／無原生 Layering API）、舊鍵／舊 override／混合格式、衝突與缺少資產、重複遷移、儲存失敗回復及過期預覽。Lint 仍為 0 errors、41 個既有警告；建置與其他語言缺字提示同前。
 
 ## 遊戲內驗收
 
-自動測試不等同完整遊戲畫面或實際伺服器同步測試。分支可用現有的本地 loader 測試：執行 `npm run dev`，載入 `loader.local.user.js`，重新開啟 R132。一般 `loader.user.js` 仍指向正式 GitHub Pages，不能用它判斷本機分支是否生效。
+自動測試不等同完整遊戲畫面或實際伺服器同步測試。可用現有的本地 loader 測試：執行 `npm run dev`，載入 `loader.local.user.js`，重新開啟 R132。一般 `loader.user.js` 仍指向正式 GitHub Pages，不能用它判斷本機分支是否生效。
 
 1. 在服裝分類切換人物預覽及懸停試穿，確認預覽立即更新，原生按鈕仍可操作。
 2. 由角色部件拾取與圖層管理器進入調色；返回時確認分類與色彩正常。
@@ -66,7 +66,7 @@
 5. 使用兩位載入此分支的 R132 玩家，檢查可見繪圖、遮罩及單手套的雙向操作與同步。
 6. 分別測試 AEE 單獨載入及與已適配 R132 的 ECHO／LSCG 同時載入。
 
-此分支不會自動修復其他插件的相容性問題，也不會將 R132 發布到 main。
+AEE 不會自動修復其他插件的相容性問題。
 
 ## R133 補正（2026-10-23）
 
@@ -82,3 +82,9 @@
 
 遊戲內行為未驗證；請在 R133 實測跨群組複製、衣櫃舊資料遷移與資源搜尋縮圖。
 
+## R134 補正（2026-12-10 彙整）
+
+- `bc-stubs` 固定為 `134.0.0`；`scripts/bc-compat-baseline.json` 的基準是 R134（68 個被掛鉤的函式，來源提交 `b3afd52e44f0`），每週比對見[上游與模組相容性追蹤](../持續追蹤/upstream-compatibility.md)。
+- R134 的 `ExtendedItemInit()` 先跑 `ItemPropertiesValidate()` 再跑 NOARCH `Init()`，使自由繪圖的 DrawingBoard 被判為無效外觀而無限重送；`sanitizeFreeDrawProperties` 已保留 baseline 值 `CustomDraw: ''` 與 `CustomDrawSPS: null`。原因與修法見 [CHANGES.md](../../CHANGES.md)，回歸測試是 `scripts/test-r134-property-compat.mjs`。
+- 「服裝搬遷（插件資產替換為遊戲資產）」的對照表 `src/core/echoBcMap.ts`（130 項）以 R134 產生；BC 或 ECHO 日後變動時需重新產生。
+- 遊戲內行為是否已驗證，以 CHANGES.md 各項標註為準；自動測試不能取代遊戲內驗收。

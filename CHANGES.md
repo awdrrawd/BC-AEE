@@ -91,5 +91,5 @@ TW、CN、EN、JA、KO、DE、FR、ES、RU、UA、VI、AR 全數補齊（`check:
 - 新增 `scripts/test-echo-migration.mjs`：對照表、部件對圖層、逐部件開關（顏色與圖層一起）、差異預設不勾、預覽不改動角色、
   所有語系的訊息鍵與 `{變數}` 檢查。
 - 以 BC R134 的 `Female3DCG.js` 核對：130 項中 125 項的色槽順序與圖層名稱與對照表一致（其餘 3 項無逐槽對照、2 項為束縛道具）。
-- `tsc -b`、`npm run build`、`npm run lint`（0 errors）、`node scripts/run-tests.mjs`（44/44）、`check:i18n`、`check:bc` 皆通過。
+- `tsc -b`、`npm run build`、`npm run lint`（0 errors）、`node scripts/run-tests.mjs`（全數通過）、`check:i18n`、`check:bc` 皆通過。
 - **尚未在實際載入 BC + ECHO 的遊戲內驗證。**

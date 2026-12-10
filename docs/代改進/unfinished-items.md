@@ -6,7 +6,7 @@
 
 本文件只記錄尚未完成或尚未找到可靠解法的功能。已完成的架構與實作不保留試錯紀錄，改寫到對應的正式文件。
 
-優先順序：第 1 項最優先，其餘依編號。每項的狀態以該項內標註的日期為準；2026-12-08 重新核對了第 1 項與第 7 項的現況，其餘項目仍沿用 2026-09 的彙整，未重新以程式與實機逐項驗證。
+優先順序：第 1 項最優先，其餘依編號。每項的狀態以該項內標註的日期為準；2026-12-08 重新核對了第 1 項與第 7 項的現況（2026-12-10 補正第 1 項的 catch 計數與 `flags-engine.js`），其餘項目仍沿用 2026-09 的彙整，未重新以程式與實機逐項驗證。
 
 ## 1. 靜默 catch 與錯誤隱藏（最優先）
 
@@ -22,7 +22,7 @@
 
 ### 2026-12-08 現況
 
-`src/` 共 192 個 catch（含 `.catch(`）。TS／TSX 的空 catch 已清為 0。過廣的 `try`（包住大段 AEE 邏輯）優先處理，已改為回報或縮窄到具名錯誤的包括：
+`src/` 約有 193 個 catch（2026-12-10 以 `catch (`／`catch {`／`.catch(` 計）。TS／TSX 的空 catch 已清為 0。過廣的 `try`（包住大段 AEE 邏輯）優先處理，已改為回報或縮窄到具名錯誤的包括：
 
 - `aeePresence` 聊天訊息處理：原本把整個 handler 的錯誤當成「第三方 payload 格式錯誤」吞掉，現在只有非 JSON 保持靜默。
 - `AssetPartsSearchPanel` 影像邊界計算（13 行 try）、`characterCanvas` 的 `drawImage`、`uiController` 三處 `AppearanceMenuBuild`／`AppearancePreviewBuild`、`CharacterPreview` 重建畫布、`mask-system` 預載角色畫布。
@@ -38,7 +38,7 @@
 
 ### 尚未處理
 
-1. **`i18n/flags-engine.js`**：AEE 自行維護（檔頭過去誤標為上游產生，已更正）。旗幟圖片載入失敗的兩處空 `.catch(() => {})` 已改為每種原因只警告一次；`get`／`status` 對不支援國家的 `catch` 屬於預期情況，保留。此檔不受 ESLint 檢查，要擋空 catch 需另外納入規則範圍。
+1. **`i18n/flags-engine.js`**：AEE 自行維護（檔頭過去誤標為上游產生，已更正）。旗幟圖片載入失敗的三處空 `.catch(() => {})`（最後一處在語言下拉選單，2026-12-10 補上）已改為每種原因只警告一次；`get`／`status` 對不支援國家的 `catch` 屬於預期情況，保留。此檔不受 ESLint 檢查，要擋空 catch 需另外納入規則範圍。
 2. **保留的少數有理由 catch**：`storage.ts` 的 `area()`（存取 `localStorage` 屬性本身會丟錯）、`hiddenArousalHook` 與 `appearanceHooks` 約 450 行（讀取未宣告的 BC 全域）、`bcImageCompat.nowMs`、`library.ts` 的 `peekLibraryPage`（預期的帳號切換錯誤）。尚未實機逐項驗證。
 3. **Hook 吞錯的語意**：`AppearanceRun`、`ItemColorFireExit` 吞掉 `next(args)` 的例外後回傳 `undefined`，可能是 BC 或其他 mod 的錯誤，也可能讓 BC 狀態只做一半。需實機確認哪些情境真的會丟例外，再決定縮小範圍或改成明確的降級處理。
 4. **`readJson` 備份的清理時機**：目前不自動刪除，需決定是否在設定頁提供檢視／清除。儲存原則已記錄於[設定與資料儲存原則](../說明/settings-storage.md)。
@@ -102,7 +102,7 @@
 
 ## 持續追蹤與驗證狀態
 
-第 2 至 6 項於 2026-09-02 依 DOCS 彙整，未重新以程式與實機逐項驗證；第 1 項與第 7 項已於 2026-12-08 核對。上游文字變形與 LSCG 面板穩定性移至[相容性追蹤](../持續追蹤/upstream-compatibility.md)；頭髮／五官白名單退場與遊戲內驗收另見[白名單追蹤](../持續追蹤/transform-whitelist.md)。
+第 2 至 6 項於 2026-09-02 依 DOCS 彙整，未重新以程式與實機逐項驗證；第 1 項與第 7 項已於 2026-12-08 核對，2026-12-10 補正。上游文字變形與 LSCG 面板穩定性移至[相容性追蹤](../持續追蹤/upstream-compatibility.md)；頭髮／五官白名單退場與遊戲內驗收另見[白名單追蹤](../持續追蹤/transform-whitelist.md)。
 
 ## 已完成實作說明索引
 

@@ -40,7 +40,7 @@ flowchart LR
 
 ## 執行期攔截原則
 
-AEE 不使用 ModSDK `patchFunction` 的字串取代。遊戲函式擴充一律使用可串接的 `hookFunction`。遮罩系統原本名為 `installImagePatch` 的流程實際只安裝 `GLDrawLoadImage`、`DrawGetImage` 與 `GLDrawAppearanceBuild` hooks，現已改名為 `installImageHooks`。
+AEE 不使用 ModSDK `patchFunction` 的字串取代。遊戲函式擴充一律使用可串接的 `hookFunction`。遮罩系統的圖片掛鉤由 `installImageHooks` 安裝，只包含 `GLDrawLoadImage`、`DrawGetImage` 與 `GLDrawAppearanceBuild` 的 hooks。
 
 有兩處直接覆寫瀏覽器 prototype，屬於正式渲染邊界而非測試補丁：`renderHooks.ts` 攔截 WebGL matrix/draw call，以實作斜切、鏡像副本與精準拾取；`backgroundController.ts` 在啟用自訂背景期間攔截 canvas `drawImage`，離開畫面即還原原函式。BC 沒有提供對等 hook，兩者都保存原函式並限制作用範圍。背景攔截有畫面離開時的還原流程；WebGL 包裝目前保留至頁面工作階段結束，不能將離開外觀畫面描述為插件卸載。整體尚未提供統一的 dispose 入口。
 

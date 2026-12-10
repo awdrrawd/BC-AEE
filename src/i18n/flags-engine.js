@@ -170,7 +170,7 @@
                         Object.assign(select.style, { backgroundImage: `url("${img.src}")`, backgroundRepeat: 'no-repeat', backgroundPosition: '6px center', backgroundSize: '1.33em 1em', paddingLeft: '1.9em' });
                     };
                     if (img.complete && img.naturalWidth) img.onload();
-                }).catch(() => {});
+                }).catch(error => warnOnce('flag select: image could not be loaded; keeping the emoji', error));
             };
             const open = event => {
                 if (select.disabled || ![...select.options].some(o => parts(savedLabels.get(o) || o.label))) return;

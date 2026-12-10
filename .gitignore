@@ -9,3 +9,11 @@
 /playwright-report/
 /test-results/
 /.playwright-browsers/
+
+# 驗收用的衣櫃匯出與測試檔（docs/說明/dev-acceptance.md）可能含個人服裝與繪圖資料，避免誤提交
+/sample.json
+/test-*.json
+
+# 本機環境設定與憑證
+.env
+.env.*

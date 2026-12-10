@@ -2,11 +2,11 @@
 
 [文件索引](../README.md) · [SPS 衣櫃](./sps-wardrobe.md) · [SPS 繪圖](./sps-free-draw.md)
 
-這批功能已由 PR #35 合併到 `main`。原 `codex/sps-maintenance` 與 `codex/dev-review` 分支已移除；後續整理在 `codex/wardrobe-cleanup`，舊 `dev` 已封存為標籤 `archive/dev-before-migration`。測試結果請記錄提交 SHA、遊戲版本、瀏覽器、AEE 載入來源、其他插件及日期；同為 0.9.4 不代表載入了相同程式。
+這批功能已由 PR #35 合併到 `main`；舊 `dev` 已封存為標籤 `archive/dev-before-migration`，原功能分支已移除。測試結果請記錄提交 SHA、遊戲版本、瀏覽器、AEE 載入來源、其他插件及日期；同為 0.9.4 不代表載入了相同程式。
 
 ## 1. 載入正確版本
 
-測試已合併功能時使用 main；若要驗證本次整理，將下面的 main 換成 codex/wardrobe-cleanup。先確認工作目錄沒有未提交修改，再切換分支：
+測試已合併功能時使用 main；若要驗證尚未合併的功能分支，將下面的 main 換成該分支名稱。先確認工作目錄沒有未提交修改，再切換分支：
 
 ```powershell
 git fetch origin
@@ -18,7 +18,7 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 5174 --strictPort
 ```
 
-請使用自己的 Chrome／Edge 遊戲分頁，按 Ctrl+Shift+J 開啟 Console。Codex 內建瀏覽器此次無法開啟 Console，因此不使用它載入本地測試版。
+請使用自己的 Chrome／Edge 遊戲分頁，按 Ctrl+Shift+J 開啟 Console。
 
 保持終端開啟。在測試遊戲分頁停用原本會自動載入 AEE 的插件管理器項目／UserScript，重新整理並登入測試帳號。只停用 AEE，不需停用其他安全機制。然後在該遊戲分頁的開發者工具 Console 輸入：
 
@@ -42,7 +42,7 @@ $env:PLAYWRIGHT_CHANNEL='msedge'
 npm run test:architecture
 ```
 
-未安裝 Edge 的環境依 Playwright 正常安裝 Chromium 後不設 channel。回歸測試使用模擬 SPS，不寫入帳號；architecture 的 6 項測試驗證文件頁，不代表遊戲內衣櫃驗收通過。現有 Lint 有 41 則警告；新維護提示僅有繁中／簡中／英文，其餘語言使用英文 fallback，翻譯報告會列出缺少鍵。
+未安裝 Edge 的環境依 Playwright 正常安裝 Chromium 後不設 channel。回歸測試使用模擬 SPS，不寫入帳號；`test:architecture` 的 15 項瀏覽器測試（5 個測試 × 3 種視窗）驗證文件頁與繪圖遮罩像素，不代表遊戲內衣櫃驗收通過。現有 Lint 為 0 errors、41 則警告（見[未完成事項](../代改進/unfinished-items.md)第 7 項）；12 個語系的翻譯皆已補齊，`check:i18n` 無缺漏。
 
 ## 3. 最小功能驗收（約 15–30 分鐘）
 
@@ -91,8 +91,8 @@ node scripts/create-wardrobe-test-file.mjs sample.json test-90-188.json 99 90
 
 每項記錄：通過／失敗／未測、提交 SHA、來源（本地／線上／SPS）、操作順序、預期與實際結果。失敗時附錯誤訊息；不要貼 OAuth token、Authorization 標頭或完整私人服裝 JSON。
 
-測試結束後關閉本地 preview、恢復原 AEE Loader 並重新整理。這只切換程式，不會自動回滾雲端資料。需要恢復服裝時先使用新版 AEE 的匯入預覽與備份，確认正確後再切換；舊版未必讀得懂 v4 圖片引用。不要直接刪除雲端歷史紀錄。
+測試結束後關閉本地 preview、恢復原 AEE Loader 並重新整理。這只切換程式，不會自動回滾雲端資料。需要恢復服裝時先使用新版 AEE 的匯入預覽與備份，確認正確後再切換；舊版未必讀得懂 v4 圖片引用。不要直接刪除雲端歷史紀錄。
 
-## 本輪實際驗證紀錄
+## 實際驗證紀錄（2026-09）
 
-本地回歸 24/24 通過，測試資料產生器 ESLint 通過，文件連結檢查通過；上一筆程式提交的建置、6 項架構頁測試與 Lint 通過（41 則既有警告）。使用者已於自己的瀏覽器載入 AEE，明確回報保存與 metadata、首尾翻頁、封存還原、繪圖歷史四項正常。之後回覆「應該沒有問題」未逐項說明容量、斷線與舊圖遷移結果，這三項保留未逐項確認；未把概括回覆當作所有故障情境通過。
+使用者已於自己的瀏覽器載入 AEE，明確回報保存與 metadata、首尾翻頁、封存還原、繪圖歷史四項正常。之後回覆「應該沒有問題」未逐項說明容量、斷線與舊圖遷移結果，這三項保留未逐項確認；未把概括回覆當作所有故障情境通過。自動檢查（回歸腳本、lint、文件、架構圖瀏覽器、建置）的最新結果見 [GitHub Actions 與手動設定](./github-actions.md)的驗證狀態，隨提交變動，不在此重複記錄數字。

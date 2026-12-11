@@ -596,6 +596,7 @@
   "echo-migration-column-item": "Trang phục (Echo ➤ BC)",
   "echo-migration-none": "Bạn không mặc trang phục Echo nào có thể thay",
   "echo-migration-none-mapped": "Trang phục Echo đang mặc không có món tương ứng trong BC",
+  "echo-migration-searching": "Đang tìm trang phục có thể thay thế…",
   "echo-migration-summary": "Đã chọn {selected}/{total} | {warn} cần lưu ý",
   "echo-migration-unmapped": "Còn {count} món Echo không có món tương ứng trong BC và sẽ không bị thay đổi: {names}",
   "echo-migration-param-count": "Thay {active}/{total} mục",

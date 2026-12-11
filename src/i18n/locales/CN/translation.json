@@ -612,6 +612,7 @@
   "echo-migration-column-item": "服装（Echo ➤ BC）",
   "echo-migration-none": "当前没有穿着可替换的 Echo 服装",
   "echo-migration-none-mapped": "穿着的 Echo 服装都没有 BC 原版对应",
+  "echo-migration-searching": "正在检索可替换的服装…",
   "echo-migration-summary": "已选 {selected}／共 {total} 件｜需注意 {warn} 件",
   "echo-migration-unmapped": "另有 {count} 件 Echo 服装没有 BC 原版对应，不会被改动：{names}",
   "echo-migration-param-count": "替换 {active}／{total} 项",

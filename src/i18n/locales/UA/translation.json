@@ -596,6 +596,7 @@
   "echo-migration-column-item": "Одяг (Echo ➤ BC)",
   "echo-migration-none": "На вас немає одягу Echo, який можна замінити",
   "echo-migration-none-mapped": "Для одягу Echo, який на вас, немає відповідника в BC",
+  "echo-migration-searching": "Пошук одягу для заміни…",
   "echo-migration-summary": "Обрано {selected} із {total} | потребують уваги: {warn}",
   "echo-migration-unmapped": "Ще {count} предм. Echo не мають відповідника в BC і не будуть змінені: {names}",
   "echo-migration-param-count": "Замінюється {active}/{total}",

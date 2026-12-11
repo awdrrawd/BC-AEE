@@ -596,6 +596,7 @@
   "echo-migration-column-item": "الملابس (Echo ➤ BC)",
   "echo-migration-none": "لا ترتدي أي ملابس Echo قابلة للاستبدال",
   "echo-migration-none-mapped": "لا يوجد مقابل في BC لأي من ملابس Echo المرتداة",
+  "echo-migration-searching": "جارٍ البحث عن ملابس قابلة للاستبدال…",
   "echo-migration-summary": "تم اختيار {selected} من {total} | {warn} تحتاج إلى انتباه",
   "echo-migration-unmapped": "{count} من عناصر Echo ليس لها مقابل في BC ولن يتم تغييرها: {names}",
   "echo-migration-param-count": "استبدال {active}/{total}",

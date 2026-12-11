@@ -1,6 +1,6 @@
 import bcAeeModSdk from '@/modsdk';
 import {DRAW_GROUPS, drawMaskGroupName} from './constants';
-import {getLoadedImage, type BcDrawable} from '@/core/bcImageCompat';
+import {getLoadedImage, type BcDrawable} from '@/core/bcImageCache';
 
 const maskPaths = DRAW_GROUPS.map(group => `/${drawMaskGroupName(group)}/`);
 const isDrawingMask = (url: string) => maskPaths.some(path => url.includes(path));
@@ -34,8 +34,7 @@ export function installTransformedMaskHooks() {
   bcAeeModSdk.hookFunction('GLDrawLoadTextureAlphaMask', -100, (args, next) => {
     const texture = next(args);
     if (drawing && drawing.gl === args[0] && args[1] > 1 && args[2] > 1 && args[5]?.some(layer => isDrawingMask(layer.Url))) {
-      // getLoadedImage hides the R132 (<img> in a Map) / R133 (ImageCache) difference
-      // and returns null for anything that has not finished loading.
+      // getLoadedImage returns null for anything that has not finished loading.
       const loaded = args[5].map(layer => ({layer, image: getLoadedImage(layer.Url)}));
       const layers = loaded.filter((entry): entry is {layer: TextureAlphaMask; image: BcDrawable} => !!entry.image);
       if (layers.length === loaded.length) {

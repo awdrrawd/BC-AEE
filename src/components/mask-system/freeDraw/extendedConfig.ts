@@ -3,7 +3,7 @@ import {settings} from '@/core/settings';
 import {slotLoad, slotExit} from './lifecycle';
 import {slotDraw, slotClick} from './ui';
 
-/** R132 serializes custom properties only when the extended item declares them. */
+/** BC serializes custom properties only when the extended item declares them. */
 export function freeDrawExtendedConfig(index: number): NoArchItemConfig {
   return {
     Archetype: ExtendedArchetype.NOARCH,

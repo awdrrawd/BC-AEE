@@ -1,5 +1,16 @@
 # 變更說明
 
+## 移除：R132／R133 舊版相容程式碼（以 R134 為最低版本）
+
+BC 無法退版，移除只為舊版存在的分支，行為在 R134 不變。使用者衣櫃資料的舊格式遷移不動。
+
+- 圖片快取：`bcImageCompat.ts` 改名為 `bcImageCache.ts`，刪除 R132 Map 快取路徑與版本偵測。
+- 遮罩／預覽：移除 R132 專用的快取寫入、角色重繪與材質釋放。
+- 背景 `drawImage` 補丁：只依 `DrawRoomBackground` 的 URL 辨識背景。
+- `setLayerOverride`：移除沒有 `Layering` API 的 fallback。
+- 註解改為描述現況；測試改為只驗證 R134 執行環境。
+- 未處理：`scripts/fixtures/r132-item-runtime.js` 仍是 R132 摘錄，見 `docs/代改進/next-round.md`。
+
 ## 修正：被吞掉的錯誤現在會吐出真正的錯誤（不再靜默，也不會崩潰）
 
 檢查發現不少 `try/catch` 把真正的錯誤整個吞掉：AEE 自己的 bug（例如 `TypeError`）和 BC 切換畫面時的暫時性失敗看起來完全一樣，出問題時主控台什麼都沒有。

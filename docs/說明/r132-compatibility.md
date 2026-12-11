@@ -70,11 +70,11 @@ AEE 不會自動修復其他插件的相容性問題。
 
 ## R133 補正（2026-10-23）
 
-`bc-stubs` 升到 `133.0.0`，以鏡像的 R133 原始碼核對。上方 R132 的說明仍保留作為歷史；程式現在同時處理新舊圖片快取（`bcImageCompat.ts`）。
+`bc-stubs` 升到 `133.0.0`，以鏡像的 R133 原始碼核對。上方 R132 的說明仍保留作為歷史。R132／R133 的執行期相容分支已移除（見文末「移除舊版相容」），圖片快取存取集中在 `bcImageCache.ts`。
 
 | 範圍 | R133 的差異 | AEE 調整 |
 | --- | --- | --- |
-| 圖片快取舊 API | `DrawCacheImage`、`DrawRefreshCharacterForImage`、`gl.textureCache`、`GLDrawImageCache` 的 Map 介面已不在型別中 | 只在 `bcImageCompat.ts` 以舊版介面存取，`masking.ts` 改呼叫其匯出函式；放棄 R132 時一併刪除 |
+| 圖片快取舊 API | `DrawCacheImage`、`DrawRefreshCharacterForImage`、`gl.textureCache`、`GLDrawImageCache` 的 Map 介面已不在型別中 | 已隨 R132 相容一併刪除；`bcImageCache.ts` 只存取 `ImageCache` |
 | 存檔包裡的圖層欄位 | `LayerTranslationX/Y`、`LayerScaleX/Y`、`LayerRotation`、`OverridePriority` 在 bundle 中是壓縮字串，依來源資產的圖層順序編碼 | 跨群組複製改由解碼後的來源物品讀取展開值，無法展開時丟棄該欄位，不再保留會被目標圖層誤讀的字串 |
 | 衣櫃舊資料遷移 | 同上 | 遷移前先透過 BC 展開壓縮字串；展開失敗時整件標示衝突，不覆寫較新的資料 |
 | `ItemPropertiesMinimized` | bundle 的 Property 型別與即時物品的 `ItemProperties` 不同 | 鎖相關欄位兩者位置相同，以明確轉型處理；`stripLock` 改用 Minimized 型別 |
@@ -88,3 +88,14 @@ AEE 不會自動修復其他插件的相容性問題。
 - R134 的 `ExtendedItemInit()` 先跑 `ItemPropertiesValidate()` 再跑 NOARCH `Init()`，使自由繪圖的 DrawingBoard 被判為無效外觀而無限重送；`sanitizeFreeDrawProperties` 已保留 baseline 值 `CustomDraw: ''` 與 `CustomDrawSPS: null`。原因與修法見 [CHANGES.md](../../CHANGES.md)，回歸測試是 `scripts/test-r134-property-compat.mjs`。
 - 「服裝搬遷（插件資產替換為遊戲資產）」的對照表 `src/core/echoBcMap.ts`（130 項）以 R134 產生；BC 或 ECHO 日後變動時需重新產生。
 - 遊戲內行為是否已驗證，以 CHANGES.md 各項標註為準；自動測試不能取代遊戲內驗收。
+
+## 移除舊版相容（R132／R133，以 R134 為最低版本）
+
+BC 無法退版，因此刪除只為 R132／R133 存在的執行期分支：
+
+- `bcImageCompat.ts` 改名為 `bcImageCache.ts`，移除 Map 快取路徑、`usesImageCache()`、`releaseNamedTextures`、`setLegacyGlImage`、`refreshCharactersForLegacyImage`。
+- `masking.ts`、`CharacterPreview.tsx`：移除對上述函式的呼叫。
+- `backgroundController.ts`：背景 `drawImage` 補丁不再讀 `img.src`，只依 `DrawRoomBackground` 的 URL 判斷。
+- `bc.ts` `setLayerOverride`：移除沒有 `Layering` API（R130）的 fallback。
+
+保留：衣櫃舊資料遷移（`wardrobeMigration.ts`）、Echo 遷移、自由繪圖舊存檔讀取、`ItemPropertiesValidate` 相容 hook、取消顏色時整件還原、圖層索引 fallback（`CharacterAppearanceSortLayers` 仍回傳淺拷貝）。

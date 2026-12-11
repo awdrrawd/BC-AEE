@@ -4,7 +4,7 @@ import {bundleAppearance, wearBundle} from '@/util/appearanceBundle';
 import {CHARACTER_HEIGHT, CHARACTER_WIDTH, drawCharacterTo} from '@/util/characterCanvas';
 import {getTargetCharacter} from '@/core/wardrobeStore';
 import {collectDrawImages} from '@/core/drawImageTracker';
-import {isImagePending, releaseNamedTextures} from '@/core/bcImageCompat';
+import {isImagePending} from '@/core/bcImageCache';
 import {reportOnce} from '@/core/reportError';
 
 const RESOLUTION = 0.5;
@@ -292,16 +292,10 @@ function releaseCanvas(canvas: HTMLCanvasElement | null | undefined) {
   canvas.height = 0;
 }
 
-function releasePreviewTextures(characterId: string) {
-  // R132 cached each preview canvas by name; R133 draws them uncached (no-op).
-  releaseNamedTextures(`${characterId}__`);
-}
-
 function discard(character: Character) {
   const canvas = character.Canvas;
   const blinkCanvas = character.CanvasBlink;
 
-  releasePreviewTextures(character.CharacterID);
   CharacterDelete(character, false);
   releaseCanvas(canvas);
   releaseCanvas(blinkCanvas);

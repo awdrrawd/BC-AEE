@@ -218,22 +218,21 @@ export function setLayerOverride(item: Item, layerIdx: LayerId, key: LayerOverri
   const indices = layerIdx === 'all' ? Array.from({length: count}, (_, index) => index) : getLayerGroupMembers(item, parseInt(layerIdx, 10));
   if (runtime.itemColorChar) runtime.itemColorDirty = true;
 
-  // R131 native layer transform API. Where BC supports it (Pussy/Penis and
-  // regular item layers), persist the transform on the native property so it
-  // survives without AEE and stays compatible with BCX export. Falls back to
-  // AEE's own LayerOverrides when the native Layering API is unavailable (R130).
+  // Native layer transform API. Persist the transform on the native property
+  // so it survives without AEE and stays compatible with BCX export. Only the
+  // non-native keys (skew, flip, mirror copy) are stored in AEE's LayerOverrides.
   const nativeProperty = key === 'DrawingLeft' ? 'TranslationX'
     : key === 'DrawingTop' ? 'TranslationY'
       : key === 'ScaleX' || key === 'ScaleY' || key === 'Rotation' ? key : null;
   if (nativeProperty) {
     const layering = (window as unknown as {
-      Layering?: {
+      Layering: {
         Character: Character | null;
         UpdateProperty(item: Item, property: string, value: number, layerName?: string): void;
       };
     }).Layering;
     const character = getCurrentCharacter();
-    if (layering && character) layering.Character = character;
+    if (character) layering.Character = character;
     const update = (index: number, layerName?: string) => {
       const base = nativeProperty === 'TranslationX' ? getAssetBaseXY(item, String(index)).bx
         : nativeProperty === 'TranslationY' ? getAssetBaseXY(item, String(index)).by : 0;
@@ -245,16 +244,14 @@ export function setLayerOverride(item: Item, layerIdx: LayerId, key: LayerOverri
       const nativeValue = clampNativeTransform(item, nativeProperty, rawValue);
       const lo = item.Property.LayerOverrides?.[index];
       if (lo) delete lo[key];
-      // R132 uses an empty key for unnamed layers, but UpdateProperty
+      // BC uses an empty key for unnamed layers, but UpdateProperty
       // treats it as a whole-item edit. Write that map directly instead.
-      if (layering && layerName !== '') {
+      if (layerName !== '') {
         layering.UpdateProperty(item, nativeProperty, nativeValue, layerName);
-      } else if (layerName !== undefined) {
+      } else {
         const property = item.Property as ItemProperties & Record<string, unknown>;
         const layerValues = (property[`Layer${nativeProperty}`] ??= {}) as Record<string, number>;
         layerValues[layerName] = nativeValue;
-      } else {
-        (item.Property as ItemProperties & Record<string, unknown>)[nativeProperty] = nativeValue;
       }
     };
     if (layerIdx === 'all') update(0);

@@ -24,9 +24,7 @@ const bc = load('src/core/bc.ts', {
   window, DialogMenuMode: '', CharacterAppearanceMode: '', CharacterAppearanceSelection: character,
   CharacterRefresh() {},
 });
-for (const withApi of [true, false]) {
-  const api = window.Layering;
-  if (!withApi) delete window.Layering;
+{
   const item = {Asset: asset, Property: {TranslationX: 7, ScaleX: 1.3, Rotation: 9}};
   for (const [key, value, native, expected] of [
     ['DrawingLeft', {'': 35}, 'TranslationX', 25], ['DrawingTop', {'': 14}, 'TranslationY', -6],
@@ -42,7 +40,6 @@ for (const withApi of [true, false]) {
   bc.setLayerOverride(item, 'all', 'Rotation', 40);
   assert.equal(item.Property.Rotation, 40);
   assert.equal(item.Property.LayerRotation[''], 30);
-  window.Layering = api;
 }
 let decodeBundle = () => null;
 let originFails = false;

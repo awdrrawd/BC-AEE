@@ -32,7 +32,7 @@ export function installItemColorHooks() {
   bcAeeModSdk.hookFunction('ItemColorDraw', 0, (args, next) => {
     if (args[0]) runtime.itemColorChar = args[0];
     if (args[0] && args[1]) runtime.itemColorItem = InventoryGet(args[0], args[1]);
-    // R131 ItemColorLoad is asynchronous. Another screen-state update can run
+    // ItemColorLoad is asynchronous. Another screen-state update can run
     // while it awaits translation/color-picker resources and clear AEE's
     // context. ItemColorDraw is the authoritative point where the colour UI is
     // actually active, so repair the panel once when its item/context is stale.
@@ -89,9 +89,9 @@ export function installItemColorHooks() {
     return next(args);
   });
 
-  // R133 only restores Color/Opacity on Cancel; put the whole item back first
+  // BC only restores Color/Opacity on Cancel; put the whole item back first
   // (see core/itemColorCancel.ts). Both hooks mirror the guards of BC's own
-  // cancel branches, so nothing is restored where R132 would not have.
+  // cancel branches, so nothing is restored where BC would not cancel.
   const restoreFromBackup = () => {
     if (!ItemColorItem || !ItemColorBackup || !ItemColorCharacter) return;
     try {

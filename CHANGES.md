@@ -9,7 +9,17 @@ BC 無法退版，移除只為舊版存在的分支，行為在 R134 不變。�
 - 背景 `drawImage` 補丁：只依 `DrawRoomBackground` 的 URL 辨識背景。
 - `setLayerOverride`：移除沒有 `Layering` API 的 fallback。
 - 註解改為描述現況；測試改為只驗證 R134 執行環境。
-- 未處理：`scripts/fixtures/r132-item-runtime.js` 仍是 R132 摘錄，見 `docs/代改進/next-round.md`。
+
+## 測試：以 R134 原始碼重新產生屬性夾具
+
+舊夾具 `r132-item-runtime.js` 是 R132 的函式摘錄，驗證的是已不存在的執行環境，且沒有 R134 新增的 `ItemPropertiesValidate`，抓不到自由繪圖「無限重送」類問題。
+
+- 新增 `scripts/gen-bc-fixture.mjs`：用 acorn 依名稱從 BC 原始碼逐字抽出函式，輸出 `scripts/fixtures/bc-item-runtime.js`（檔首記錄 BC 版本與提交，每段附整檔與摘錄的 SHA256）。BC 升版時重跑並看 diff。
+- `check-bc-compat.mjs` 每週比對夾具摘錄雜湊；不符時在同一則 `bc-compat` issue 列出來源檔。`--no-fixture` 可略過（合成的 BC 目錄用）。
+- `test-r132-compatibility.mjs` 改名為 `test-free-draw-property-roundtrip.mjs`，改跑 R134 真實的壓縮、驗證、`ExtendedItemInit`、`NoArch.Init`、`ValidationSanitizeProperties`；原有案例全數保留，並新增：不裝 AEE 掛鉤的對照組、各畫板狀態重複載入不被判為已修改、整份外觀多輪載入穩定、`LayerOverrides`／`wceOverrideHide` 驗證後還原。
+- 新增 `test-bc-fixture.mjs`：確認夾具未被手動修改。
+- 驗證：暫時移除 `sanitizeFreeDrawProperties` 保留 `CustomDraw: ''` 的段落，新測試失敗。
+- 確認 R134 的 `ExtendedItemGatherOptions` 仍會就地刪除未知 `TypeRecord` 鍵，`bundleAppearance` 的快照必須保留（測試含探針，BC 不再修改時才可移除）。
 
 ## 修正：被吞掉的錯誤現在會吐出真正的錯誤（不再靜默，也不會崩潰）
 

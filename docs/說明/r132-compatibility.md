@@ -46,9 +46,9 @@
 
 ## 自動驗證
 
-- `npm test`：包括新增的 `test-r132-appearance.mjs`、`test-r132-compatibility.mjs`，以及補強的槽位存取測試。
+- `npm test`：包括新增的 `test-r132-appearance.mjs`、`test-free-draw-property-roundtrip.mjs`，以及補強的槽位存取測試。
 - `npm run lint`、`npm run build`、`npm run check:docs`。
-- `scripts/fixtures/r132-item-runtime.js` 是所提供正式 R132 鏡像的原函式摘錄，檔首記錄來源，每個來源區段附 SHA256。測試直接在 VM 執行壓縮／解壓縮、bundle 轉換、NOARCH 初始化與 callback 建立邏輯；資產登記表與繪圖 UI 使用替身。
+- `scripts/fixtures/bc-item-runtime.js` 由 `scripts/gen-bc-fixture.mjs` 從 BC 原始碼（目前 R134）逐字產生，檔首記錄來源提交，每段附 SHA256；原 R132 夾具 `r132-item-runtime.js` 已刪除。測試直接在 VM 執行屬性壓縮／解壓縮、`ItemPropertiesValidate`、NOARCH 初始化與 callback 建立；資產登記表與繪圖 UI 使用替身。
 - 覆蓋內嵌圖片、SPS 引用、預設值省略、清空圖片、舊完整屬性存檔、外觀大小估算、跨兩個獨立 VM 的還原、資產重載、顏色入口及選取分類重建。
 
 2026-09-16 驗證結果：27/27 回歸腳本、6/6 架構瀏覽器測試通過；型別、建置、文件連結、翻譯檢查通過。瀏覽器測試使用 `PLAYWRIGHT_CHANNEL=msedge`（本機沒有 Playwright 內附 Chromium）。Lint 為 0 errors，保留現有 41 個 React 警告；建置仍有 ModSDK CommonJS／ESM 與 chunk 大小警告，翻譯檢查仍有其他語言既有缺字提示。

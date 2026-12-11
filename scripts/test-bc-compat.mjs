@@ -87,6 +87,7 @@ try {
   write('fixture/Scripts/Game.js', 'var GameVersion = "R-test";\n');
   write('fixture/Scripts/All.js', [...real.names.keys()].map(functionText).join(''));
   const run = (...args) => {
+    args = [...args, '--no-fixture']; // the synthetic tree has none of the fixture's functions
     const env = {...process.env};
     delete env.BC_DIR;
     return spawnSync(process.execPath, [fileURLToPath(new URL('./check-bc-compat.mjs', import.meta.url)), ...args], {encoding: 'utf8', env});

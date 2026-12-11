@@ -612,6 +612,7 @@
   "echo-migration-column-item": "Clothing (Echo ➤ BC)",
   "echo-migration-none": "You are not wearing any replaceable Echo clothing",
   "echo-migration-none-mapped": "None of the worn Echo clothing has a base-game BC counterpart",
+  "echo-migration-searching": "Searching for replaceable clothing…",
   "echo-migration-summary": "{selected} of {total} selected | {warn} need attention",
   "echo-migration-unmapped": "{count} more Echo item(s) have no BC counterpart and will not be changed: {names}",
   "echo-migration-param-count": "Replacing {active}/{total}",

@@ -596,6 +596,7 @@
   "echo-migration-column-item": "衣装（Echo ➤ BC）",
   "echo-migration-none": "置換できる Echo 衣装を着用していません",
   "echo-migration-none-mapped": "着用中の Echo 衣装に対応する BC 本体のアイテムがありません",
+  "echo-migration-searching": "置換できる衣装を検索中…",
   "echo-migration-summary": "{selected}／{total} 件選択｜要確認 {warn} 件",
   "echo-migration-unmapped": "BC に対応するものがない Echo 衣装が {count} 件あり、変更されません：{names}",
   "echo-migration-param-count": "置換 {active}／{total} 項目",

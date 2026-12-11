@@ -596,6 +596,7 @@
   "echo-migration-column-item": "Vêtement (Echo ➤ BC)",
   "echo-migration-none": "Vous ne portez aucun vêtement Echo remplaçable",
   "echo-migration-none-mapped": "Aucun vêtement Echo porté n'a d'équivalent BC",
+  "echo-migration-searching": "Recherche de vêtements remplaçables…",
   "echo-migration-summary": "{selected} sur {total} sélectionné(s) | {warn} à vérifier",
   "echo-migration-unmapped": "{count} autre(s) objet(s) Echo n'ont pas d'équivalent BC et ne seront pas modifiés : {names}",
   "echo-migration-param-count": "{active}/{total} remplacé(s)",

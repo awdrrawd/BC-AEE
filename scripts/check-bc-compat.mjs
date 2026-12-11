@@ -17,6 +17,7 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {parse} from 'acorn';
+import {fixtureDrift} from './gen-bc-fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const DEFAULT_BASELINE = path.join(ROOT, 'scripts', 'bc-compat-baseline.json');
@@ -163,6 +164,7 @@ export function compare(baseline, current) {
 }
 
 export function renderReport({result, baseline, bc, hooked, commit}) {
+  const fixtureStale = result.fixtureStale ?? [];
   const lines = [];
   const where = name => (hooked.names.get(name)?.locations ?? []).slice(0, 3).join(', ');
   lines.push(`BC source: ${bc.gameVersion}${commit ? ` (${commit.slice(0, 12)})` : ''}; baseline: ${baseline?.gameVersion ?? 'none'}${baseline?.commit ? ` (${baseline.commit.slice(0, 12)})` : ''}.`);
@@ -183,9 +185,13 @@ export function renderReport({result, baseline, bc, hooked, commit}) {
     lines.push('', `In the baseline but no longer hooked by AEE (${result.stale.length}):`);
     for (const name of result.stale) lines.push(`- ${name}`);
   }
+  if (fixtureStale.length) {
+    lines.push('', `The test fixture scripts/fixtures/bc-item-runtime.js no longer matches BC (${fixtureStale.length}) - regenerate it with \`node scripts/gen-bc-fixture.mjs --bc-dir <BC source>\`, read the diff and run \`npm test\`:`);
+    for (const file of fixtureStale) lines.push(`- ${file}`);
+  }
   if (bc.duplicates.length) lines.push('', `Defined more than once in BC (the later load wins): ${bc.duplicates.join('; ')}`);
   if (bc.parseErrors.length) lines.push('', `Could not parse ${bc.parseErrors.length} BC file(s): ${bc.parseErrors.join('; ')}`);
-  if (!result.drift) lines.push('', 'All hooked functions match the baseline.');
+  if (!result.drift) lines.push('', 'All hooked functions match the baseline and the test fixture matches BC.');
   return `${lines.join('\n')}\n`;
 }
 
@@ -195,6 +201,7 @@ function parseArguments(argv) {
     const flag = argv[index];
     if (flag === '--update') options.update = true;
     else if (flag === '--json') options.json = true;
+    else if (flag === '--no-fixture') options.noFixture = true; // skip the test-fixture comparison (synthetic BC trees)
     else if (flag === '--bc-dir') options.bcDir = argv[++index];
     else if (flag === '--baseline') options.baseline = path.resolve(argv[++index]);
     else if (flag === '--report') options.report = path.resolve(argv[++index]);
@@ -244,6 +251,18 @@ export function main(argv) {
     return 2;
   }
   const result = compare(baseline, current);
+  // The VM tests run BC's own item-property code from a generated fixture; tell us when BC changed it.
+  let fixtureStale = [];
+  if (!options.noFixture) {
+    try {
+      const fixture = fixtureDrift(options.bcDir);
+      fixtureStale = fixture.missing ? [] : fixture.stale;
+    } catch (error) {
+      fixtureStale = [`(cannot rebuild from BC: ${error.message})`]; // e.g. BC renamed a function the fixture copies
+    }
+  }
+  result.fixtureStale = fixtureStale;
+  if (result.fixtureStale.length) result.drift = true;
   const report = renderReport({result, baseline, bc, hooked, commit});
   if (options.report) fs.writeFileSync(options.report, report);
   console.log(options.json ? JSON.stringify({gameVersion: bc.gameVersion, ...result}, null, 2) : report);

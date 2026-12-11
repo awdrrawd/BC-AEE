@@ -25,10 +25,11 @@ const changed = (report.changed ?? []).map(c => `${c.name}（${c.file}）${c.was
 const added = [...(report.added ?? [])].sort();
 const stale = [...(report.stale ?? [])].sort();
 const patchMisses = (report.patchMisses ?? []).map(p => `${p.name}（${p.file}）@ ${p.location}`).sort();
-const problems = missing.length + changed.length + added.length + stale.length + patchMisses.length;
+const fixtureStale = [...(report.fixtureStale ?? [])].sort();
+const problems = missing.length + changed.length + added.length + stale.length + patchMisses.length + fixtureStale.length;
 
 // 簽章只看差異內容，不含 BC 版本或執行編號，避免內容沒變卻重複通知。
-const sig = createHash('sha1').update(JSON.stringify([missing, changed, added, stale, patchMisses])).digest('hex').slice(0, 12);
+const sig = createHash('sha1').update(JSON.stringify([missing, changed, added, stale, patchMisses, fixtureStale])).digest('hex').slice(0, 12);
 
 const list = items => items.map(item => `- \`${item}\``).join('\n');
 const section = (title, items) => (items.length ? `\n### ${title}\n${list(items)}\n` : '');
@@ -39,11 +40,12 @@ const detail = mdPath && existsSync(mdPath) ? readFileSync(mdPath, 'utf8').trim(
 
 const body = `<!-- bc-compat-sig:${sig} -->
 每週檢查發現 ${project} 掛鉤的 Bondage Club 函式與基準不同（BC 版本 **${report.gameVersion ?? 'unknown'}**，共 ${problems} 項）。
-${section('patchFunction 的取代字串已不在 BC 函式本體（該 patch 會靜默失效）', patchMisses)}${section('找不到被掛鉤的函式（掛鉤會安裝失敗）', missing)}${section('BC 函式內容自基準後有變動（請檢視掛鉤行為）', changed)}${section('已掛鉤但基準尚未收錄', added)}${section(`基準有、${project} 已不再掛鉤`, stale)}
+${section('patchFunction 的取代字串已不在 BC 函式本體（該 patch 會靜默失效）', patchMisses)}${section('找不到被掛鉤的函式（掛鉤會安裝失敗）', missing)}${section('BC 函式內容自基準後有變動（請檢視掛鉤行為）', changed)}${section('已掛鉤但基準尚未收錄', added)}${section(`基準有、${project} 已不再掛鉤`, stale)}${section('測試夾具 scripts/fixtures/bc-item-runtime.js 與 BC 目前原始碼不同（來源檔）', fixtureStale)}
 請對照 BC 原始碼確認掛鉤行為，必要時調整程式；確認後在本機執行下列指令更新基準並提交：
 
 \`\`\`sh
 node scripts/check-bc-compat.mjs --bc-dir <BC 原始碼資料夾> --update
+node scripts/gen-bc-fixture.mjs --bc-dir <BC 原始碼資料夾>   # 夾具有差異時；看 diff 後執行 npm test
 \`\`\`
 ${detail ? `\n<details><summary>完整報告</summary>\n\n\`\`\`text\n${detail}\n\`\`\`\n\n</details>\n` : ''}
 > 此議題由每週檢查自動維護：差異內容改變時更新內文並留言，差異全部消失後自動關閉。${runUrl ? `\n> 最近一次執行：${runUrl}` : ''}`;

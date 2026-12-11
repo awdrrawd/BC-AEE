@@ -50,7 +50,7 @@ npm run check:bc -- --bc-dir <BC 原始碼資料夾> --update   # 確認掛鉤�
 
 ### R132 到 R133 的觀察（2026-10-23）
 
-以鏡像的 R132 與 R133 版本比對（當時基準為 R133，之後已更新為 R134），66 個被掛鉤的函式都仍存在，其中 9 個內容改變：`AppearanceMenuClick`、`ChatRoomSync`、`CommonDrawAppearanceBuild`、`DialogClick`、`DrawGetImage`、`GLDrawAppearanceBuild`、`GLDrawLoadImage`、`GLDrawLoadTextureAlphaMask`、`ItemColorLoad`。其中圖片載入與繪圖相關的幾個與 `bcImageCompat.ts` 處理的 R133 圖片快取變更相符；其餘尚未逐一檢視。
+以鏡像的 R132 與 R133 版本比對（當時基準為 R133，之後已更新為 R134），66 個被掛鉤的函式都仍存在，其中 9 個內容改變：`AppearanceMenuClick`、`ChatRoomSync`、`CommonDrawAppearanceBuild`、`DialogClick`、`DrawGetImage`、`GLDrawAppearanceBuild`、`GLDrawLoadImage`、`GLDrawLoadTextureAlphaMask`、`ItemColorLoad`。其中圖片載入與繪圖相關的幾個與 `bcImageCache.ts` 處理的圖片快取變更相符；其餘尚未逐一檢視。
 
 ### bc-stubs 的取捨
 

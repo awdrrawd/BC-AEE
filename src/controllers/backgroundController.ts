@@ -227,10 +227,10 @@ export function drawBgGrid(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   ctx.restore();
 }
 
-// R133 decodes images to ImageBitmap (DrawImageCache), which has no `.src`, so the
-// drawImage hook below can no longer recognise the background by its URL. R133
-// draws every room background through DrawRoomBackground(url, ...), so remember
-// that URL while it runs and let the drawImage hook use it instead.
+// BC decodes images to ImageBitmap (DrawImageCache), which has no `.src`, so the
+// drawImage hook below cannot recognise the background by its image. BC draws
+// every room background through DrawRoomBackground(url, ...), so remember that
+// URL while it runs and let the drawImage hook use it instead.
 let roomBackgroundUrl: string | null = null;
 let roomBackgroundHooked = false;
 
@@ -258,8 +258,8 @@ export function applyBgHook() {
     // This wraps every 2D drawImage on the page, so leave immediately outside the two screens
     // we handle instead of reading img.src (a URL-resolving getter) for each call.
     if (CurrentScreen !== 'Appearance' && CurrentScreen !== 'Crafting') return drawOriginal();
-    // R132: <img>.src. R133: ImageBitmap has no src, use the URL DrawRoomBackground is drawing.
-    const source = roomBackgroundUrl ?? ('src' in img && typeof img.src === 'string' ? img.src : '');
+    // Backgrounds are only ever drawn inside DrawRoomBackground, whose URL identifies them.
+    const source = roomBackgroundUrl ?? '';
     const isViewBackground = CurrentScreen === 'Appearance' && source.includes('Backgrounds/Dressing')
       || CurrentScreen === 'Crafting' && source.includes('Backgrounds/CraftingWorkshop');
     if (isViewBackground) {

@@ -3,10 +3,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-// Runs src/core/bcImageCompat.ts against simulated BC globals for both the R132
-// (Map caches) and the R133 (ImageCache / CachedImage) runtime.
+// Runs src/core/bcImageCache.ts against simulated BC globals (ImageCache / CachedImage).
 const source = ts.transpileModule(
-  fs.readFileSync(new URL('../src/core/bcImageCompat.ts', import.meta.url), 'utf8'),
+  fs.readFileSync(new URL('../src/core/bcImageCache.ts', import.meta.url), 'utf8'),
   {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}},
 ).outputText;
 
@@ -18,35 +17,7 @@ function load(globals) {
 }
 const img = (width, complete = true) => ({width, height: width, naturalWidth: complete ? width : 0, complete, src: 'x'});
 
-// ---------------------------------------------------------------- R132
-{
-  const {mod} = load({
-    GLDrawImageCache: new Map([['a.png', img(100)], ['loading.png', img(0, false)]]),
-    DrawCacheImage: new Map([['b.png', img(50)]]),
-  });
-  assert.equal(mod.usesImageCache(), false, 'R132 is detected as legacy');
-  assert.equal(mod.getLoadedImage('a.png').width, 100);
-  assert.equal(mod.getLoadedImage('b.png').width, 50, 'falls back to DrawCacheImage');
-  assert.equal(mod.getLoadedImage('loading.png'), null, 'unfinished <img> is not loaded');
-  assert.equal(mod.getLoadedImage('missing.png'), null);
-  assert.equal(mod.isImagePending('loading.png'), true);
-  assert.equal(mod.isImagePending('a.png'), false);
-  assert.equal(mod.isImagePending('missing.png'), false, 'removed entries are not pending');
-
-  // Temporary preview canvases are released from both R132 caches.
-  const deleted = [], texCache = new Map([['c1__a', {texture: 't1'}], ['other', {texture: 't2'}]]);
-  const glCache = new Map([['c1__x', img(1)], ['keep', img(1)]]);
-  const {mod: m2} = load({
-    GLDrawImageCache: glCache, DrawCacheImage: new Map(),
-    GLDrawCanvas: {GL: {textureCache: texCache, deleteTexture: t => deleted.push(t)}},
-  });
-  m2.releaseNamedTextures('c1__');
-  assert.deepEqual(deleted, ['t1']);
-  assert.deepEqual([...texCache.keys()], ['other']);
-  assert.deepEqual([...glCache.keys()], ['keep']);
-}
-
-// ---------------------------------------------------------------- R133
+// ---------------------------------------------------------------- ImageCache
 class CachedImage {
   constructor(cache, url) { this.cache = cache; this.url = url; this.state = 'uncached'; this.data = null; this.lastUsed = 0; }
   async _load() { if (this.state === 'uncached') this.state = 'loading'; }
@@ -68,8 +39,7 @@ class ImageCache {
 }
 {
   const drawCache = new ImageCache();
-  const {mod} = load({GLDrawDecodeImage: async () => {}, DrawImageCache: drawCache, GLDrawImageCache: new ImageCache()});
-  assert.equal(mod.usesImageCache(), true, 'R133 is detected through GLDrawDecodeImage');
+  const {mod} = load({DrawImageCache: drawCache, GLDrawImageCache: new ImageCache()});
 
   assert.equal(mod.isImagePending('x.png'), false, 'unknown URL is not pending');
   assert.equal(mod.getLoadedImage('x.png'), null, 'first lookup only starts the load');
@@ -102,11 +72,9 @@ class ImageCache {
   real.state = 'loaded'; real.data = {close() { closed = true; }};
   mod.seedDrawImage('real.png', mask);
   assert.equal(closed, true);
-
-  assert.doesNotThrow(() => mod.releaseNamedTextures('abc__'), 'no-op on R133 (no Map#keys)');
 }
 
-// Texture upload keeps R132's GLDrawBingImageToTextureInfo behaviour.
+// Texture upload records the image size and binds the texture before uploading.
 {
   const {mod} = load({});
   const calls = [];
@@ -118,4 +86,4 @@ class ImageCache {
   assert.deepEqual(calls.map(c => c[0]), ['bind', 'tex']);
 }
 
-console.log('R133 image-cache compatibility (R132 Map caches + R133 ImageCache) passed.');
+console.log('BC image-cache access (ImageCache lookups, seeding, texture upload) passed.');

@@ -19,9 +19,9 @@ export function copyAppearanceToGroup(character: Character, entry: ItemBundle, s
   const sourceIndices = target.Layer.map((layer, index) => match ? match(layer, index) : source.Layer.findIndex(candidate =>
     (candidate.Name ?? '') === (layer.Name ?? '')));
 
-  // R133 stores these maps in bundles as compressed strings that are indexed by the source asset's layers,
+  // Bundles store these maps as compressed strings that are indexed by the source asset's layers,
   // so read the expanded form from the decoded source item. Writing the expanded object back is valid:
-  // BC accepts either form when it loads a bundle. R132 bundles already hold the objects.
+  // BC accepts either form when it loads a bundle. Saved wardrobe outfits may still hold the objects.
   const expanded = sourceItem?.Property as Record<string, unknown> | undefined;
   const stored = property as unknown as Record<string, unknown>;
   for (const key of layerMaps) {

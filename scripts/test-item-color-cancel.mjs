@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-// R133's colour-screen Cancel only restores Color/Opacity. AEE edits other
+// BC's colour-screen Cancel only restores Color/Opacity. AEE edits other
 // Property fields while the screen is open, so it restores the whole item from
-// the load-time backup itself (what R132's BC did).
+// the load-time backup itself.
 const source = ts.transpileModule(
   fs.readFileSync(new URL('../src/core/itemColorCancel.ts', import.meta.url), 'utf8'),
   {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}},
@@ -38,10 +38,10 @@ const backupOf = item => JSON.stringify({...item, Asset: 'A/B/C'});
   const item = {Asset: asset, Color: ['#111111'], Property: {LayerOverrides: {0: {Opacity: 0.5}}}};
   restoreItemFromColorBackup(item, backupOf({Color: ['#111111']}), parse);
   // (object created inside the vm realm, so compare by value rather than prototype)
-  assert.equal(JSON.stringify(item.Property), '{}', 'Property reset to {} (R133 cancel writes Property.Opacity)');
+  assert.equal(JSON.stringify(item.Property), '{}', 'Property reset to {} (BC cancel writes Property.Opacity)');
 }
 
-// Idempotent: harmless on R132 where BC restores the same backup right after.
+// Idempotent: restoring the same backup twice gives the same item.
 {
   const item = {Asset: asset, Color: ['#abcdef'], Property: {OverridePriority: 9}};
   const backup = backupOf({Color: ['#111111'], Property: {OverridePriority: 1}});
@@ -51,4 +51,4 @@ const backupOf = item => JSON.stringify({...item, Asset: 'A/B/C'});
   assert.equal(JSON.stringify(item), once);
 }
 
-console.log('Colour-screen Cancel restores the whole item (R133) without changing R132 behaviour.');
+console.log('Colour-screen Cancel restores the whole item from the load-time backup.');

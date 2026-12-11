@@ -5,7 +5,7 @@ import bcAeeModSdk from '@/modsdk';
 import {NAKED_DATAURL} from './assets';
 import {LRUCache} from './lruCache';
 import {installTransformedMaskHooks} from './transformedMasks';
-import {refreshCharactersForLegacyImage, seedDrawImage, setLegacyGlImage, uploadImageToTexture, usesImageCache} from '@/core/bcImageCompat';
+import {seedDrawImage, uploadImageToTexture} from '@/core/bcImageCache';
 import {reportOnce} from '@/core/reportError';
 import {
   DRAW_GROUP_PREFIX,
@@ -71,12 +71,10 @@ function texCacheFor(gl: BCGLContext): LRUCache<string, TexInfo> {
   }
   return m;
 }
-// R133 removed DrawRefreshCharacterForImage. On R133 the mask is only ever
-// built once the image is ready, so flag every character that wears one of our
-// masks for a redraw instead.
-function refreshCharactersAfterDecode(img: HTMLImageElement) {
+// The mask is only ever built once the image is ready, so flag every character
+// that wears one of our masks for a redraw once an image has decoded.
+function refreshCharactersAfterDecode() {
   try {
-    if (!usesImageCache()) { refreshCharactersForLegacyImage(img); return; }
     for (const c of Character) if (characterUsesOurMasks(c)) c.MustDraw = true;
   } catch (error) { reportOnce('mask: flag characters after decode', error); }
 }
@@ -87,7 +85,7 @@ function ensureDecoded(dataUrl: string): HTMLImageElement {
     img = new Image();
     ourImageCache.set(dataUrl, img);
     // Fires once per NEW image; the ensuing rebuild binds synchronously.
-    img.addEventListener('load', () => refreshCharactersAfterDecode(img!));
+    img.addEventListener('load', refreshCharactersAfterDecode);
     img.addEventListener('error', () => console.error('[AEE Mask] 遮罩圖片載入失敗'));
     img.src = dataUrl;
   }
@@ -115,8 +113,8 @@ function resolveMaskDataUrl(url: string): string | null {
   return dataUrl;
 }
 
-// R133 only. GLDrawLoadTextureAlphaMask no longer goes through GLDrawLoadImage;
-// it reads each mask layer from DrawImageCache. Put our per-content images
+// GLDrawLoadTextureAlphaMask does not go through GLDrawLoadImage; it reads each
+// mask layer from DrawImageCache. Put our per-content images
 // there before BC looks. Entries are re-seeded on every build, so BC purging
 // them is harmless; until the <img> has decoded BC just gets an empty mask for
 // that frame and the character is redrawn on load.
@@ -136,7 +134,7 @@ function seedMaskLayersHook(args: [BCGLContext, number, number, number, number, 
 }
 
 // GLDrawLoadImage hook: return our per-content injected texture for mask URLs.
-// (R132: mask path. R133: only reached if one of our URLs is drawn as a normal layer.)
+// (Only reached if one of our URLs is drawn as a normal layer.)
 function glLoadImageHook(args: [BCGLContext, string], next: (a: [BCGLContext, string]) => unknown) {
   const gl = args[0], url = args[1];
   LastGL = gl;
@@ -151,16 +149,8 @@ function glLoadImageHook(args: [BCGLContext, string], next: (a: [BCGLContext, st
 
   const cache = texCacheFor(gl);
   const img = ensureDecoded(dataUrl);
-  // GLDrawLoadTextureAlphaMask 會繞過我們的回傳值，直接讀取原生的
-  // GLDrawImageCache 來判斷圖片是否已就緒（img.width/height）。
-  // 我們沒呼叫 next()，原生 GLDrawLoadImage 不會幫我們寫入這個 cache，
-  // 必須自己補上，否則 GLDrawImageCache.get(url) 會是 undefined 而炸掉。
-  // 無條件覆蓋：這裡的 url 只會匹配到「我們自己的遮罩資產」，img 一定是我們
-  // 解好的正確內容。若用 !has 當守衛，一旦某次競態下原生先塞了一張 404/壞圖
-  // （width 0），之後就永遠不會被覆蓋 → 遮罩靜默失效。
-  // (R132 only — R133's ImageCache has no `set`, and its mask path is fed by
-  // seedMaskLayersHook instead.)
-  if (!usesImageCache()) setLegacyGlImage(url, img);
+  // The alpha-mask path does not come through here: seedMaskLayersHook feeds
+  // DrawImageCache for GLDrawLoadTextureAlphaMask.
   let ti = cache.get(dataUrl);
   if (ti) {
     if (!ti.ready && img.complete && img.naturalWidth) { // deferred upload once decoded
@@ -230,9 +220,8 @@ function drawGetImageHook(args: [string], next: (a: [string]) => unknown) {
       if (rule.match(src)) {
         let im = previewImgCache.get(src);
         if (!im) { im = new Image(); im.src = rule.url(); previewImgCache.set(src, im); }
-        // R133's DrawGetImage returns undefined until an image is ready and
-        // callers just test truthiness; R132 callers expect an <img> always.
-        if (usesImageCache() && !(im.complete && im.naturalWidth > 0)) return undefined;
+        // DrawGetImage returns undefined until an image is ready; callers just test truthiness.
+        if (!(im.complete && im.naturalWidth > 0)) return undefined;
         return im;
       }
     }
@@ -252,7 +241,7 @@ export function installImageHooks(): boolean {
     bcAeeModSdk.hookFunction('GLDrawLoadImage', 10, glLoadImageHook as never);
     glLoadImageHooked = true;
   }
-  if (!maskSeedHooked && usesImageCache() && typeof GLDrawLoadTextureAlphaMask === 'function') {
+  if (!maskSeedHooked && typeof GLDrawLoadTextureAlphaMask === 'function') {
     bcAeeModSdk.hookFunction('GLDrawLoadTextureAlphaMask', 10, seedMaskLayersHook as never);
     maskSeedHooked = true;
   }

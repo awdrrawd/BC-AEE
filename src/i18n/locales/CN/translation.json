@@ -18,6 +18,7 @@
   "main-panel-tab-layers": "图层",
   "layering-hide-title": "图层隐藏",
   "layering-hide-panel-hint": "选择这件道具要隐藏的对象。设置会保存在服装内，并与 WCE 兼容。",
+  "layering-hide-empty": "该道具没有可隐藏项目",
   "layering-hide-reset": "恢复道具默认",
   "main-panel-tab-settings": "设置",
   "main-panel-deselect-button-title": "取消选取图层",

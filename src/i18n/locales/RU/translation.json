@@ -173,6 +173,7 @@
   "background-settings-image-upload-tooltip": "Загрузить изображение с устройства как фон. Оно хранится в IndexedDB браузера, а повторная загрузка заменяет прежнее изображение",
   "layering-hide-title": "Скрытие слоёв",
   "layering-hide-panel-hint": "Выберите группы тела, которые скрывает этот слой.",
+  "layering-hide-empty": "У этого предмета нет скрываемых слотов.",
   "layering-hide-reset": "Сбросить",
   "offset-panel-title": "Смещение",
   "offset-panel-minimap-help": "Нажмите/тащите, чтобы двигать персонажа",

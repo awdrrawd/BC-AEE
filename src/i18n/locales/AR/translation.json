@@ -173,6 +173,7 @@
   "background-settings-image-upload-tooltip": "ارفع صورة من جهازك كخلفية. تُحفظ في IndexedDB الخاصة بالمتصفح، ورفع صورة أخرى يستبدل الصورة الحالية",
   "layering-hide-title": "إخفاء الطبقات",
   "layering-hide-panel-hint": "اختر مجموعات الجسم التي تخفيها هذه الطبقة.",
+  "layering-hide-empty": "لا يحتوي هذا العنصر على أي خانات قابلة للإخفاء.",
   "layering-hide-reset": "إعادة تعيين",
   "offset-panel-title": "إزاحة",
   "offset-panel-minimap-help": "انقر/اسحب لتحريك الشخصية",

@@ -33,6 +33,7 @@ import {PriorityRow} from '@/components/main-panel/PriorityRow';
 import {OpacityTab} from '@/components/main-panel/OpacityTab';
 import {LayersTab} from '@/components/main-panel/LayersTab';
 import {LayeringHidePanel} from '@/components/main-panel/LayeringHidePanel';
+import {isLayeringHideAvailable} from '@/controllers/layeringHideController';
 import {Section} from '@/components/main-panel/Section';
 import {getLayerColor, getLayerDisplayName, getOpacity} from '@/core/bc';
 import {Panel} from '@/components/ui/Panel';
@@ -41,7 +42,6 @@ import {
   Download, Eye, EyeOff, FlipHorizontal2, Grid3x3, ImageIcon,
   Layers3, Move, PersonStanding, RotateCcw, Scan, Scaling, Search, Settings, SlidersHorizontal, Undo2, Upload, User,
 } from '@/components/main-panel/icons/Icons';
-import {getLayeringHideGroups} from '@/controllers/layeringHideController';
 import {getViewSettings} from '@/core/viewSettings';
 import {RotateIcon, TiltIcon, TransparentIcon} from '@/components/main-panel/TransformIcons';
 import {FreeLayoutIcon, FreeTransformIcon, MigrateIcon, NeatLayoutIcon, PartsIcon, PoseIcon, SettingsIcon} from '@/components/main-panel/EditorIcons';
@@ -366,7 +366,7 @@ function EditingButtons({state, openTool}: {state: AeeState; openTool: (tool: Ed
       <div className="my-[7px] h-px w-[56px] bg-zinc-600"/>
       <ToolButton title={t('main-panel-tab-opacity')} tip={t('toolbar-tip-opacity')} selected={state.editTool === 'opacity'} icon={<TransparentIcon/>} onClick={openTool('opacity')}/>
       <ToolButton title={t('main-panel-tab-layers')} tip={t('toolbar-tip-layers')} selected={state.editTool === 'layers'} icon={<Layers3/>} onClick={openTool('layers')}/>
-      {getLayeringHideGroups(state.item).length > 0
+      {isLayeringHideAvailable(state.item)
         ? <ToolButton title={t('layering-hide-title')} tip={t('toolbar-tip-layering-hide')} selected={state.editTool === 'layeringHide'}
                       icon={<GameIcon src={GAME_ICONS.private}/>} onClick={openTool('layeringHide')}/>
         : null}

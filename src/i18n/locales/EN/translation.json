@@ -18,6 +18,7 @@
   "main-panel-tab-layers": "Layers",
   "layering-hide-title": "Layer visibility",
   "layering-hide-panel-hint": "Choose which groups this item hides. This setting is stored with the item and is compatible with WCE.",
+  "layering-hide-empty": "This item has no hideable slots.",
   "layering-hide-reset": "Restore item defaults",
   "main-panel-tab-settings": "Settings",
   "main-panel-deselect-button-title": "Deselect layer",

@@ -173,6 +173,7 @@
   "background-settings-image-upload-tooltip": "Ein Bild von deinem Gerät als Hintergrund hochladen. Es wird in der IndexedDB des Browsers gespeichert; ein erneuter Upload ersetzt das vorhandene Bild",
   "layering-hide-title": "Ebenen ausblenden",
   "layering-hide-panel-hint": "Wähle aus, welche Körpergruppen diese Ebene ausblendet.",
+  "layering-hide-empty": "Dieser Gegenstand hat keine versteckbaren Slots.",
   "layering-hide-reset": "Zurücksetzen",
   "offset-panel-title": "Versatz",
   "offset-panel-minimap-help": "Klicken/ziehen, um Charakter zu bewegen",

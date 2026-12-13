@@ -26,6 +26,19 @@ item.Property.wceOverrideHide = ["Bra", "Panties"];
 
 AEE 在 `CharacterAppearanceVisible` 執行原生可見性判斷期間，暫時將每件服裝的覆寫值提供給遊戲，判斷結束後立即恢復共享的 Asset 定義。因此角色畫面與 AEE 衣櫃預覽會使用相同結果，也不會永久修改全域 Asset。
 
+## 入口與空狀態
+
+「圖層隱藏」按鈕只在兩種情況顯示（`isLayeringHideAvailable`）：
+
+- **道具**：`AssetGroup.Category === 'Item'` 的部位（`ItemArms`、`ItemMisc` 等 28 個互動部位），即使它不隱藏任何部位也顯示。
+- **有隱藏功能的服裝**：部位不是道具，但 `Asset.Hide` 或 `Property.Hide` 有項目。這類服裝同時兼具服裝與道具的性質，功能主要仍作用在道具上。
+
+一般服裝（沒有隱藏項目）與尚未選取道具時，按鈕不會出現。
+
+判斷道具一律看 `Category`，不看名稱是否以 `Item` 開頭：`ItemScript`（Script 分類）與 AEE 自己的 `ItemCanvas1-3`、`ItemCanvasNMask`、`ItemCanvasNVis`（註冊為 Appearance）名稱雖然有 `Item` 前綴，但不是道具，不應出現按鈕。
+
+道具沒有可設定的部位時（`Asset.Hide` 與 `Property.Hide` 都沒有項目），面板只顯示置中的白色提示「該道具沒有可隱藏項目」（`layering-hide-empty`），不顯示「恢復道具預設」按鈕與撥扭清單。
+
 面板中的部位名稱使用遊戲已翻譯的 `AssetGroup.Description`；只有找不到對應群組時才退回內部群組名稱。
 
 ## 服裝與衣櫃保存

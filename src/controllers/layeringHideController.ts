@@ -18,6 +18,16 @@ export function defaultHide(item: Item | null): AssetGroupName[] {
   return [...groups];
 }
 
+/**
+ * Whether the layering-hide tool is offered for this item. Every worn Item-category (restraint) group
+ * qualifies, even when it hides nothing, because that is what the tool is mainly for. Clothing only
+ * qualifies when it actually hides something: those are pieces that are both clothing and restraint.
+ */
+export function isLayeringHideAvailable(item: Item | null): boolean {
+  if (!item) return false;
+  return item.Asset?.Group?.Category === 'Item' || defaultHide(item).length > 0;
+}
+
 export function getLayeringHideGroups(item: Item | null): AssetGroupName[] {
   return defaultHide(item);
 }

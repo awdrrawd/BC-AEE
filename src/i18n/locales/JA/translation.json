@@ -173,6 +173,7 @@
   "background-settings-image-upload-tooltip": "お使いの端末から画像を背景としてアップロードします。ブラウザのIndexedDBに保存され、再度アップロードすると既存の画像が置き換わります",
   "layering-hide-title": "レイヤー非表示",
   "layering-hide-panel-hint": "このレイヤーが隠す身体グループを選択します。",
+  "layering-hide-empty": "このアイテムには非表示にできる項目がありません。",
   "layering-hide-reset": "リセット",
   "offset-panel-title": "オフセット",
   "offset-panel-minimap-help": "クリック/ドラッグでキャラクターを移動",

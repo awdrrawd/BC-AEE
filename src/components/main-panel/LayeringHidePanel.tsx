@@ -4,6 +4,7 @@ import {t} from '@/i18n/i18n';
 export function LayeringHidePanel({item}: {item: Item}) {
   const groups = getLayeringHideGroups(item);
   const hidden = new Set(getLayeringHiddenGroups(item));
+  if (groups.length === 0) return <div className="px-3 py-6 text-center text-sm leading-relaxed text-white">{t('layering-hide-empty')}</div>;
   return <div className="divide-y divide-zinc-800">
     <div className="p-3">
       <button type="button" className="w-full rounded border border-zinc-600 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 hover:border-(--aee-accent)"

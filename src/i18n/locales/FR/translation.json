@@ -173,6 +173,7 @@
   "background-settings-image-upload-tooltip": "Téléverse une image de votre appareil comme arrière-plan. Elle est stockée dans l'IndexedDB du navigateur ; un nouveau téléversement remplace l'image existante",
   "layering-hide-title": "Masquage des calques",
   "layering-hide-panel-hint": "Choisissez les groupes corporels masqués par ce calque.",
+  "layering-hide-empty": "Cet objet n'a aucun emplacement masquable.",
   "layering-hide-reset": "Réinitialiser",
   "offset-panel-title": "Décalage",
   "offset-panel-minimap-help": "Cliquer/glisser pour déplacer le personnage",

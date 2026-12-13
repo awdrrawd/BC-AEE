@@ -173,6 +173,7 @@
   "background-settings-image-upload-tooltip": "Tải một ảnh từ thiết bị lên làm nền. Ảnh được lưu trong IndexedDB của trình duyệt, và tải lên lần nữa sẽ thay thế ảnh hiện có",
   "layering-hide-title": "Ẩn lớp",
   "layering-hide-panel-hint": "Chọn các nhóm cơ thể mà lớp này sẽ ẩn.",
+  "layering-hide-empty": "Vật phẩm này không có mục nào có thể ẩn.",
   "layering-hide-reset": "Đặt lại",
   "offset-panel-title": "Lệch",
   "offset-panel-minimap-help": "Bấm/kéo để di chuyển nhân vật",

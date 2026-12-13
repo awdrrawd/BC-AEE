@@ -173,6 +173,7 @@
   "background-settings-image-upload-tooltip": "Завантажити зображення з пристрою як тло. Воно зберігається в IndexedDB браузера, а повторне завантаження замінює попереднє зображення",
   "layering-hide-title": "Приховування шарів",
   "layering-hide-panel-hint": "Виберіть групи тіла, які приховує цей шар.",
+  "layering-hide-empty": "У цього предмета немає прихованих слотів.",
   "layering-hide-reset": "Скинути",
   "offset-panel-title": "Зсув",
   "offset-panel-minimap-help": "Натисніть/тягніть, щоб рухати персонажа",

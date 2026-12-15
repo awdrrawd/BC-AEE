@@ -407,7 +407,8 @@ export async function applyToCharacter(): Promise<boolean> {
     CharacterRefresh(C, true, false); // Push=true → persist to account DB (self only)
     syncCharacterToRoom(C, ...slotSyncGroups(slot)); // broadcast board (+ mask/vis) to the room
   } catch (error) {
-    item.Property = previousProperty;
+    // R135 items are Proxies that throw on a nullish Property, so restore {} when there was none.
+    item.Property = previousProperty ?? {};
     syncVisCompanion(C, slot, session.hasDrawing);
     if (typeof CharacterLoadCanvas === 'function') CharacterLoadCanvas(C);
     console.warn('🐈‍⬛ [AEE] Failed to persist free drawing', error);

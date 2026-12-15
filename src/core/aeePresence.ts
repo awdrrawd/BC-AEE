@@ -123,7 +123,9 @@ export function installPeerDetection(): boolean {
     return next(args);
   });
   bcAeeModSdk.hookFunction('ChatRoomSyncMemberJoin', 0, (args, next) => {
-    peers.delete(args[0].SourceMemberNumber);
+    // R135 rejects malformed join payloads itself, so args[0] may not be an object here.
+    const joined = args[0]?.SourceMemberNumber;
+    if (typeof joined === 'number') peers.delete(joined);
     const result = next(args);
     // Let the entering client finish installing its room state first.
     setTimeout(requestStatus, 600);

@@ -1,5 +1,14 @@
 # 變更說明
 
+## 修正：BC R135 根字體放大造成 AEE 介面變形
+
+R135 在 `html` 設定 `font-size: min(4dvh, 2dvw)`，1rem 不再是 16px，而是隨視窗變動（約 26～43px）。Tailwind 的間距、字級、圓角都以 rem 計算，且 rem 不受 Shadow DOM 隔離，AEE 面板因此整體放大、版面跑掉。沒有明確字級的文字也會繼承宿主元素而被放大。
+
+- `shadow-style.ts`：注入前把 CSS 宣告值與 `@media`／`@container` 條件中的 rem 以 16px 為基準換成 px；選擇器不改寫，避免 `w-[12rem]` 這類任意值類別對不上。
+- `setShadowRoot` 注入 `:host{font-size:16px}`，讓未指定字級的文字不再繼承 BC 的根字體。
+- 新增 `scripts/test-rem-isolation.mjs`。
+- 不再考慮 R134 以前沒有根字體設定的情況：換算結果與舊版 rem=16px 相同，所以 R134 不受影響，但不另行測試。
+
 ## 調整：圖層隱藏按鈕對所有道具顯示
 
 原本只有部位本身會隱藏其他部位時才有「圖層隱藏」按鈕，沒有隱藏項目的道具看不到入口，容易誤以為功能沒有作用。

@@ -14,8 +14,9 @@ const plain = value => JSON.parse(JSON.stringify(value));
 function client({aeeHooks = true} = {}) {
   const groups = new Map(), assets = new Map(), data = new Map(), calls = [], errors = [];
   let enabled = true;
-  const dummy = {Name: 'ItemBundleDummy', Type: 'Simple', Appearance: [], IsNpc: () => false};
-  const context = vm.createContext({console: {...console, error: (...args) => errors.push(args.map(String).join(' '))}, exports: {}, TextEncoder,
+  // R135: the RemoveTimer validator asks the wearer for GetLockTimerLimit() (seconds) and compares against CurrentTime.
+  const dummy = {Name: 'ItemBundleDummy', Type: 'Simple', Appearance: [], IsNpc: () => false, GetLockTimerLimit: () => 5 * 3600};
+  const context = vm.createContext({CurrentTime: 0, ValidationRemoveTimerToleranceMs: 5000, console: {...console, error: (...args) => errors.push(args.map(String).join(' '))}, exports: {}, TextEncoder,
     CommonIsFinite: (value, min = -Infinity, max = Infinity) => Number.isFinite(value) && value >= min && value <= max,
     CommonClamp: (value, min, max) => Math.min(max, Math.max(min, value)),
     CommonColorsEqual: () => true,
@@ -29,7 +30,7 @@ function client({aeeHooks = true} = {}) {
     InventoryDoesItemAllowLock: () => true,
     InventoryIsPermissionBlocked: () => false,
     // ValidationSanitizeProperties' remaining sanitizers do not touch free-draw or layer fields.
-    ValidationSanitizeEffects: () => false, ValidationSanitizeColor: () => false,
+    ValidationSanitizeEffects: () => false, ValidationSanitizeColor: () => false, ValidationSanitizeLock: () => false, // Lock: new in R135
     ValidationSanitizeAllowedPropertyArray: () => false, ValidationSanitizeSetPose: () => false,
     ValidationSanitizeStringArray: () => false,
     InventoryItemMiscTimerPadlockInit: () => false,
@@ -166,8 +167,9 @@ for (const client of [sender, receiver]) {
       RemoveTimer: 0, ShowTimer: true, RemoveItem: false},
   };
 }
+// R135 clamps RemoveTimer to CurrentTime + GetLockTimerLimit() + tolerance, so the sample stays inside that window.
 const lockedItem = makeItem({CustomDraw: 'saved drawing', LockedBy: 'TimerPadlock', LockMemberNumber: 123,
-  RemoveTimer: 123456789, ShowTimer: false, Effect: ['Lock'], Opacity: [0.3],
+  RemoveTimer: 12345678, ShowTimer: false, Effect: ['Lock'], Opacity: [0.3],
   LayerRotation: {'': 30}, LayerOverrides: [{SkewX: 12}], wceOverrideHide: ['Cloth']});
 lockedItem.Craft = {Name: 'Example', Description: 'Saved craft'};
 lockedItem.Difficulty = 8;
@@ -175,7 +177,7 @@ const saved = plain(sender.bundle.bundleItem(lockedItem));
 const snapshot = structuredClone(saved);
 const dressed = receiver.bundle.wearBundle(wearer, saved);
 assert.equal(wearer.Appearance[0], dressed);
-assert.equal(dressed.Property.RemoveTimer, 123456789);
+assert.equal(dressed.Property.RemoveTimer, 12345678);
 assert.ok(dressed.Property.Effect.includes('Lock'), 'R134 restores the compressed Lock effect');
 assert.deepEqual(plain(dressed.Craft), lockedItem.Craft);
 assert.equal(dressed.Difficulty, 8);

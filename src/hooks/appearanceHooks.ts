@@ -46,6 +46,7 @@ import {
   invalidateAppearancePicker,
   isLayerPickerLabelPoint,
 } from '@/controllers/appearancePickerController';
+import {resolveDrawCharacterArgs} from '@/util/drawCharacterArgs';
 
 declare function AppearanceInventoryBuild(): DialogInventoryItem[];
 
@@ -188,6 +189,9 @@ export function installAppearanceHooks() {
   // Consume them at the dispatcher boundary so no lower screen handler or
   // third-party AppearanceClick hook can act on the button underneath.
   bcAeeModSdk.hookFunction('GameClick', 200, (args, next) => {
+    // R135: BC drops the click that follows a contextual-menu touch gesture (GameSuppressClickUntil).
+    // We run before BC's own check, so honour the same window or the label would also fire on that click.
+    if (Date.now() < ((globalThis as {GameSuppressClickUntil?: number}).GameSuppressClickUntil ?? 0)) return next(args);
     const point = pointerEventCanvasPoint(args[0]);
     const x = point?.x ?? MouseX;
     const y = point?.y ?? MouseY;
@@ -293,7 +297,11 @@ export function installAppearanceHooks() {
 
     // One capture point, after visibility and offsets. The picker validates
     // the edited character and accepts arbitrary ItemColor/Dialog zooms.
-    if (capture) captureAppearanceDraw(character, drawArgs[1], drawArgs[2], drawArgs[3], drawArgs[4]);
+    if (capture) {
+      // R135: the fifth argument may be an options object (see resolveDrawCharacterArgs).
+      const view = resolveDrawCharacterArgs(drawArgs);
+      if (view.drawAvatar && view.onMainCanvas) captureAppearanceDraw(character, drawArgs[1], drawArgs[2], drawArgs[3], view.respectHeightRatio);
+    }
     return next(drawArgs);
   });
 

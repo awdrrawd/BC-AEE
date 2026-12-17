@@ -32,6 +32,7 @@ const appearance = load('src/hooks/appearanceHooks.ts', {
   '@/core/runtime': {runtime}, '@/core/viewSettings': {getViewSettings: () => view},
   '@/core/appearanceScreenMachine': {onAppearanceScreenTransition: () => {}},
   '@/controllers/appearancePickerController': picker.exports,
+  '@/util/drawCharacterArgs': load('src/util/drawCharacterArgs.ts', {}).exports,
 });
 appearance.exports.installAppearanceHooks();
 const draw = hooks.get('DrawCharacter');
@@ -51,6 +52,16 @@ function expectMap(x, y, zoom) {
   assert.equal(actual?.y, y);
   assert.equal(actual?.zoom, zoom);
   assert.equal(actual?.heightResize, false);
+}
+// R135 passes an options object instead of the legacy boolean; respectHeightRatio:false must still map to heightResize false.
+{
+  options.hideCloseup = false; options.hideFullbody = false;
+  picker.exports.resetDraw();
+  draw([character, 700, 100, 0.95, {respectHeightRatio: false}], args => args);
+  assert.equal(picker.exports.capturedDraw()?.heightResize, false, 'options object: respectHeightRatio false');
+  picker.exports.resetDraw();
+  draw([character, 700, 100, 0.95, {drawZones: true}], args => args);
+  assert.equal(picker.exports.capturedDraw()?.heightResize, true, 'options object: height ratio is respected by default');
 }
 assert.equal(run(false, true).length, 1);
 expectMap(700, 100, 0.9);

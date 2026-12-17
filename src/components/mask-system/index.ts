@@ -6,6 +6,7 @@ import bcAeeModSdk from '@/modsdk';
 import {installImageHooks, bustMaskTexture} from './masking';
 import {registerSingleGlove, reconcileSingleGlove, applySingleGloveNames} from './singleGlove';
 import {registerFreeDrawGroups, installFreeDrawCallbacks, syncSlots, cacheDrawArgs, renderOverlay, applyFreeDrawNames, setFreeDrawAvailability, abortFreeDrawEditing} from './freeDraw';
+import {resolveDrawCharacterArgs} from '@/util/drawCharacterArgs';
 import {settings} from '@/core/settings';
 import {installMaskTranslations} from './translations';
 import {installPeerDetection, isAeeMember} from '@/core/aeePresence';
@@ -220,8 +221,10 @@ function tryHookDrawCharacter(): boolean {
     // post-draw steps would propagate through the DrawCharacter hook chain and
     // crash the whole screen — swallow it so we can never take BC down.
     try {
-      const [C, X, Y, Zoom, IsHeightResizeAllowed] = args;
-      cacheDrawArgs(C, X, Y, Zoom, IsHeightResizeAllowed);
+      const [C, X, Y, Zoom] = args;
+      // R135: the fifth argument may be an options object (see resolveDrawCharacterArgs).
+      const view = resolveDrawCharacterArgs(args);
+      if (view.drawAvatar && view.onMainCanvas) cacheDrawArgs(C, X, Y, Zoom, view.respectHeightRatio);
       reconcileSingleGlove(C);
       if (settings.enableFreeDraw.get()) {
         syncSlots(C);

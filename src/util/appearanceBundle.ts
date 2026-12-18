@@ -1,5 +1,6 @@
 import {sanitizeHeartLock, protectedGroup} from './heartLock';
 import {ignoreParseError} from '@/core/reportError';
+import {wearItems} from './appearanceItems';
 export function bundleAppearance(items: readonly Item[]): ItemBundle[] {
   // R132 compression normalizes TypeRecord in place while gathering options.
   // Saving/copying an outfit must not modify the currently worn item.
@@ -46,7 +47,7 @@ export function wearBundle(character: Character, entry: ItemBundle): Item | null
   if (!item) return null;
 
   CharacterAppearanceSetItem(character, item.Asset.Group.Name, null); // no asset = empty the group
-  character.Appearance.push(item);
+  wearItems(character, item);
   return item;
 }
 

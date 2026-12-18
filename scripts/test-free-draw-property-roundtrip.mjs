@@ -86,6 +86,7 @@ function client({aeeHooks = true} = {}) {
   assert.equal(registration.registerFreeDrawGroups(), true);
   for (const clothing of ['Cloth', 'Bra']) groups.set(clothing, {Name: clothing, Asset: []}); // wceOverrideHide targets
   deps['./heartLock'] = {sanitizeHeartLock: value => value, protectedGroup: () => false};
+  deps['./appearanceItems'] = {wearItems: (character, item) => { character.Appearance.push(item); return [item]; }};
   const bundle = load('src/util/appearanceBundle.ts');
   deps['@/util/appearanceBundle'] = bundle;
   context.TextEncoder = TextEncoder;
@@ -272,7 +273,7 @@ for (const slotGroup of sender.constants.DRAW_GROUPS) {
 
 
 // ---------------------------------------------------------------------------------------------------------------
-// R134 validation: ItemPropertiesValidate() rebuilds Item.Property from PropertyData, ExtendedItemInit() runs it
+// R135 validation: ExtendedItemInit() runs ItemPropertiesValidate()
 // before NoArch.Init(), and ValidationSanitizeProperties() reports any difference as "invalid appearance".
 // ---------------------------------------------------------------------------------------------------------------
 const baseline = {CustomDraw: '', CustomDrawSPS: null, OffsetX: 0, OffsetY: 0, MaskPriority: 99};
@@ -286,17 +287,24 @@ const boardStates = {
 };
 const boardAsset = (client, boardGroup) => client.assets.get(`${boardGroup}/${client.constants.DRAW_ASSET}`);
 
-// Control: without AEE's ItemPropertiesValidate hook R134 itself throws the whole board away, so a passing
-// result below proves the hook (not the stubs) keeps drawings alive.
+// Control: since R135 ItemPropertiesValidate() keeps fields without a PropertyData entry but checks none of
+// them, so without AEE's hook hostile drawing data would reach the character. With the hook it is removed.
 {
   const bare = client({aeeHooks: false});
+  const hostile = {...boardStates['moved board'], CustomDraw: 'http://evil/x.png', OffsetX: 'a', LayerOverrides: 'x'};
+  const raw = bare.context.ItemPropertiesValidate(hostile, boardAsset(bare, group));
+  assert.equal(raw.value.CustomDraw, 'http://evil/x.png', 'unhooked R135 validation passes hostile CustomDraw through');
+  assert.equal(raw.value.LayerOverrides, 'x', 'unhooked R135 validation passes hostile LayerOverrides through');
+
+  const checked = receiver.context.ItemPropertiesValidate(hostile, boardAsset(receiver, group));
+  assert.equal(checked.value.CustomDraw, undefined, 'hooked validation drops the foreign drawing URL');
+  assert.equal(checked.value.OffsetX, undefined, 'hooked validation drops the non-numeric offset');
+  assert.equal(checked.value.LayerOverrides, undefined, 'hooked validation drops invalid LayerOverrides');
+  assert.equal(checked.value.OffsetY, -8, 'valid fields of the same board are kept');
+
   const item = {Asset: boardAsset(bare, group), Color: ['Default'], Property: {...boardStates['moved board'], LayerOverrides: [{SkewX: 3}]}};
-  const validated = bare.context.ItemPropertiesValidate(item.Property, item.Asset);
-  assert.equal(validated.value.CustomDraw, undefined, 'unhooked R134 validation drops CustomDraw');
-  assert.equal(validated.value.OffsetX, undefined);
-  assert.equal(validated.value.LayerOverrides, undefined, 'unhooked R134 validation drops LayerOverrides');
-  assert.equal(bare.context.ExtendedItemInit(bare.dummy, item, false, false), true);
-  assert.equal(item.Property.CustomDraw, '', 'unhooked init resets the drawing to its baseline');
+  assert.equal(bare.context.ExtendedItemInit(bare.dummy, item, false, false), false);
+  assert.equal(item.Property.CustomDraw, embeddedDraw, 'a valid board is untouched either way');
 }
 
 // Every Free Draw board: a valid board is never reported as modified (the endless "Invalid appearance update
@@ -363,4 +371,4 @@ for (const boardGroup of receiver.constants.DRAW_GROUPS) {
   assert.equal(hostile.Property.LayerOverrides, undefined, 'hostile LayerOverrides are not restored');
   assert.equal(hostile.Property.wceOverrideHide, undefined, 'unknown hide groups are not restored');
 }
-console.log('Free Draw and layer property round trips, R134 validation stability, legacy saves, size estimates and callback reloads passed.');
+console.log('Free Draw and layer property round trips, R135 validation stability, legacy saves, size estimates and callback reloads passed.');

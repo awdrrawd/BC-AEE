@@ -6,6 +6,7 @@ import {reportOnce} from '@/core/reportError';
 import {bundleAppearance, bundleItem, decodeBundles, encodeBundle, itemFromBundle, stripLock, wearBundle} from '@/util/appearanceBundle';
 import {showToast} from '@/util/toast';
 import type {ImportCategoryKey, ImportDiff, ImportDiffDialog} from '@/core/types';
+import {replaceAppearance} from '@/util/appearanceItems';
 
 export function exportBcxAppearance(character: Character | null | undefined) {
   try {
@@ -71,8 +72,8 @@ export async function importBcxFromText(character: Character, rawText: string) {
   try {
     preserveHeartLocks(character, () => {
       CharacterAppearancePaste(character, clipboardText, false);
-      character.Appearance = bundleAppearance(character.Appearance).map(sanitizeHeartLock)
-        .map(entry => itemFromBundle(character, entry)).filter((item): item is Item => item !== null);
+      replaceAppearance(character, bundleAppearance(character.Appearance).map(sanitizeHeartLock)
+        .map(entry => itemFromBundle(character, entry)).filter((item): item is Item => item !== null));
     });
     if (CharacterAppearanceStringify(character) !== beforePaste) return;
   } catch (error) {
@@ -200,7 +201,7 @@ export function cancelImport(dialog: ImportDiffDialog) {
     const originalItems = dialog.originalBundle
       .map(entry => itemFromBundle(dialog.character, entry))
       .filter((item): item is Item => item !== null);
-    preserveHeartLocks(dialog.character, () => { dialog.character.Appearance = originalItems; });
+    preserveHeartLocks(dialog.character, () => { replaceAppearance(dialog.character, originalItems); });
     CharacterRefresh(dialog.character, false);
   } catch (error) {
     console.error('[AEE] Failed to cancel appearance import:', error);

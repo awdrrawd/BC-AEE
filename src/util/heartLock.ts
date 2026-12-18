@@ -1,4 +1,4 @@
-
+import {cloneItemWithProperty, replaceAppearance} from './appearanceItems';
 type HeartLockApi = {
   isHeartLock(item: Item | ItemBundle): boolean;
   isProtected(character: Character, group: string): boolean;
@@ -37,11 +37,12 @@ export function preserveHeartLocks(character: Character, operation: () => void):
   try { operation(); }
   finally {
     const groups = new Set(protectedItems.map(item => item.Asset.Group.Name));
-    character.Appearance = character.Appearance.filter(item => !groups.has(item.Asset.Group.Name)).map(item => {
+    const kept = character.Appearance.filter(item => !groups.has(item.Asset.Group.Name)).map(item => {
       if (!hasHeartLock(item)) return item;
       const entry = sanitizeHeartLock({Name: item.Asset.Name, Group: item.Asset.Group.Name, Property: asBundleProperty(item.Property)});
-      return {...item, Property: asItemProperty(entry.Property)};
+      return cloneItemWithProperty(item, asItemProperty(entry.Property));
     });
-    character.Appearance.push(...protectedItems);
+    // Protected items go last so they win BC's one-item-per-group rule.
+    replaceAppearance(character, [...kept, ...protectedItems]);
   }
 }

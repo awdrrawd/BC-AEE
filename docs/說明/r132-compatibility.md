@@ -85,7 +85,7 @@ AEE 不會自動修復其他插件的相容性問題。
 ## R134 補正（2026-12-10 彙整）
 
 - `bc-stubs` 固定為 `134.0.0`；`scripts/bc-compat-baseline.json` 的基準是 R134（68 個被掛鉤的函式，來源提交 `b3afd52e44f0`），每週比對見[上游與模組相容性追蹤](../持續追蹤/upstream-compatibility.md)。
-- R134 的 `ExtendedItemInit()` 先跑 `ItemPropertiesValidate()` 再跑 NOARCH `Init()`，使自由繪圖的 DrawingBoard 被判為無效外觀而無限重送；`sanitizeFreeDrawProperties` 已保留 baseline 值 `CustomDraw: ''` 與 `CustomDrawSPS: null`。原因與修法見 [CHANGES.md](../../CHANGES.md)，回歸測試是 `scripts/test-r134-property-compat.mjs`。
+- R134 的 `ExtendedItemInit()` 先跑 `ItemPropertiesValidate()` 再跑 NOARCH `Init()`，使自由繪圖的 DrawingBoard 被判為無效外觀而無限重送；`sanitizeFreeDrawProperties` 已保留 baseline 值 `CustomDraw: ''` 與 `CustomDrawSPS: null`。原因與修法見 [CHANGES.md](../../CHANGES.md)，回歸測試是 `scripts/test-r135-property-compat.mjs`。
 - 「服裝搬遷（插件資產替換為遊戲資產）」的對照表 `src/core/echoBcMap.ts`（130 項）以 R134 產生；BC 或 ECHO 日後變動時需重新產生。
 - 遊戲內行為是否已驗證，以 CHANGES.md 各項標註為準；自動測試不能取代遊戲內驗收。
 

@@ -6,6 +6,7 @@
 import {DRAW_GROUPS, DRAW_ASSET, SLOT_COUNT, BOARD_W, BOARD_H, MASK_IMG_W, MASK_IMG_H, MASK_PRIORITY} from '../constants';
 import {bustMaskTexture} from '../masking';
 import type {Slot, SlotEditSession, SlotSessionPhase, SlotSessionState} from './types';
+import {cloneItemWithProperty} from '@/util/appearanceItems';
 
 function makeSlot(i: number): Slot {
   const c = document.createElement('canvas');
@@ -58,7 +59,7 @@ export function beginEditSession(slot: Slot, character: Character, item: Item): 
     initialState: null,
     companions: character.Appearance.flatMap((value, index) =>
       value.Asset.Group.Name === slot.maskGroup || value.Asset.Group.Name === slot.visGroup
-        ? [{index, item: {...value, Property: value.Property ? CommonCloneDeep(value.Property) : undefined}}] : []),
+        ? [{index, item: cloneItemWithProperty(value, CommonCloneDeep(value.Property ?? {}))}] : []),
   };
   sessionListeners.forEach(listener => listener());
   return activeSession;

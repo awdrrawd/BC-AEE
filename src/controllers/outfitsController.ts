@@ -15,6 +15,7 @@ import {bumpWardrobeData, getTargetCharacter, getWardrobeState, setWardrobeState
 import type {OccupiedSlot, PendingImport, WardrobeFilter, WardrobeSortMode} from '@/core/types';
 import {isPortraitActive} from '@/core/orientation';
 import {settings} from '@/core/settings';
+import {replaceAppearance} from '@/util/appearanceItems';
 
 const BASE_GRID_COLS = 3;
 // In portrait the grid owns the bottom half on its own: a fixed 3×2 (人物卡) page.
@@ -174,7 +175,7 @@ function applyOutfit(character: Character, bundle: ItemBundle[]) {
     return !!asset && categorise(asset.Group) === 'body';
   });
 
-  character.Appearance = character.Appearance.filter(item => {
+  replaceAppearance(character, character.Appearance.filter(item => {
     const group = item.Asset.Group;
     if (protectedGroup(character, group.Name)) return true;
     if (wear.has(group.Name)) return true; // outfit provides it → re-applied below
@@ -182,7 +183,7 @@ function applyOutfit(character: Character, bundle: ItemBundle[]) {
     if (category === 'cloth') return false;                 // clothing is always a full replace
     if (replaceBody && category === 'body') return false;   // body swapped only with "include body"
     return true;                                            // the wearer's own body/hair (and kept items) stay
-  });
+  }));
 
   wear.forEach(entry => wearBundle(character, entry));
 }

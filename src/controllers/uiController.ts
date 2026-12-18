@@ -39,6 +39,7 @@ import {alignTouchBlocker, hideTouchBlocker, showTouchBlocker} from '@/controlle
 import {clamp} from '@/util/math';
 import {clearCanvasGesture, isCanvasGestureActive} from '@/core/editorToolState';
 import {reportOnce} from '@/core/reportError';
+import {wearItems} from '@/util/appearanceItems';
 
 type AssetPriority = Asset & { DrawingPriority?: number };
 
@@ -955,7 +956,7 @@ export function toggleCharacterPreviewActive(): void {
 
 function restoreTryOnGroup(character: Character, group: AssetGroupName, backup: Item | null) {
   CharacterAppearanceSetItem(character, group, null);
-  if (backup) character.Appearance.push(backup);
+  if (backup) wearItems(character, backup);
 }
 
 export function setCharControlVisible(visible: boolean) {

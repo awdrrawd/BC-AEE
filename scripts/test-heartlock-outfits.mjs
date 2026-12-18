@@ -11,11 +11,18 @@ const c = vm.createContext({ exports: {}, require: name => deps[name], window: {
 });
 function load(path) {
   c.exports = {};
-  vm.runInContext(ts.transpileModule(fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8'), {
+  // Each module gets its own function scope, like a real CommonJS module.
+  vm.runInContext(`(function (exports, require) {\n${ts.transpileModule(fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8'), {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
-  }).outputText, c);
+  }).outputText}\n})(exports, require);`, c);
   return c.exports;
 }
+// Stand-ins for BC's helpers: replace everything / append, and a plain copy for the Proxy item.
+deps['./appearanceItems'] = {
+  replaceAppearance(character, items) { character.Appearance = [...items]; },
+  wearItems(character, items) { character.Appearance.push(...[items].flat()); },
+  cloneItemWithProperty: (item, property) => ({...item, Property: property}),
+};
 const api = load('src/util/heartLock.ts');
 deps['./heartLock'] = api;
 const bundleApi = load('src/util/appearanceBundle.ts');

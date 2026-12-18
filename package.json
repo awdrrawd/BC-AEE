@@ -36,7 +36,7 @@
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.3.1",
     "acorn": "^8.19.0",
-    "bc-stubs": "134.0.0",
+    "bc-stubs": "135.0.0",
     "concurrently": "^10.1.0",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",

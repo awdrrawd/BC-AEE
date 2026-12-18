@@ -19,6 +19,7 @@ import {POSES, getPoseIconUrl} from '@/controllers/viewController';
 import {Button} from '@/components/ui/Button';
 import {ColorInput, Select} from '@/components/ui/Fields';
 import {Dialog} from '@/components/ui/Dialog';
+import {clearAppearance} from '@/util/appearanceItems';
 
 type BgMode = 'color' | 'transparent' | 'image';
 type PhotoTab = 'background' | 'pose';
@@ -75,7 +76,7 @@ export function PhotoDialog({onClose}: { onClose: () => void }) {
     const character = CharacterLoadSimple(`AeePhoto-${++photoSerial}`);
     charRef.current = character;
     try {
-      character.Appearance = [];
+      clearAppearance(character);
       for (const entry of bundleAppearance(source.Appearance)) wearBundle(character, entry);
       CharacterRefresh(character, false, false);
       CharacterLoadCanvas(character);
@@ -97,7 +98,7 @@ export function PhotoDialog({onClose}: { onClose: () => void }) {
         CharacterDelete(character, false);
         character.Canvas = null;
         character.CanvasBlink = null;
-        character.Appearance = [];
+        clearAppearance(character);
       }
       charRef.current = null;
     };

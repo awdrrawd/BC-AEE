@@ -18,12 +18,12 @@ const mutation={};
 vm.runInNewContext(compile('src/core/wardrobeMutation.ts'),{exports:mutation,Player:player,
   require:name=>name==='./wardrobeStore'?store:storage});
 const heartLock={};
-vm.runInNewContext(compile('src/util/heartLock.ts'),{exports:heartLock,window:{},CommonCloneDeep:structuredClone,
+vm.runInNewContext(compile('src/util/heartLock.ts'),{exports:heartLock,window:{},CommonCloneDeep:structuredClone,require:()=>({}),
   ValidationDeleteLock(property){delete property.LockedBy;delete property.LockMemberNumber;},
 });
 const exports={};
 vm.runInNewContext(compile('src/controllers/outfitsController.ts'),{exports,Player:player,structuredClone,console,
-  require:name=>({'@/util/heartLock':heartLock,'@/core/wardrobeMutation':mutation,'@/core/wardrobeStore':store,'@/core/wardrobeStorage':storage,
+  require:name=>({'@/util/appearanceItems':{},'@/util/heartLock':heartLock,'@/core/wardrobeMutation':mutation,'@/core/wardrobeStore':store,'@/core/wardrobeStorage':storage,
     '@/i18n/i18n':{t:key=>key},'@/util/toast':{showToast(){}}}[name]??{}),
 });
 const result=exports.saveOutfitMeta(0,'B',['new']);

@@ -36,11 +36,12 @@ export function installAeeGroupAccess(): void {
     const allowed = groups.filter(group => canUseAeeGroup(character, group));
     return allowed.length ? next([character, allowed, options]) : [];
   });
-  // R132 also removes items directly, without going through InventoryRemove.
+  // Since R135 InventoryRemove, CharacterAppearanceSetItem and the appearance replacement all end up
+  // here, so this is the single choke point; null entries are tolerated like BC does.
   bcAeeModSdk.hookFunction('InventoryRemoveItems', 1, (args, next) => {
     const [character, items, options] = args;
     const allowed = (CommonIsArray(items) ? items : [items])
-      .filter(item => canUseAeeGroup(character, item.Asset.Group.Name));
+      .filter(item => item?.Asset?.Group?.Name && canUseAeeGroup(character, item.Asset.Group.Name));
     return allowed.length ? next([character, allowed, options]) : [];
   });
 }

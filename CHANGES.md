@@ -1,5 +1,20 @@
 # 變更說明
 
+## 修正：相容 BC R135（Appearance 唯讀、Item Proxy、屬性驗證改為放行未知欄位）
+
+最低支援版本改為 R135，不再保留 R134 的退路。以 `bc-stubs` 135.0.0 執行 `tsc` 有 14 個錯誤，另有執行期語意改變：
+
+- `ItemPropertiesValidate` 掛鉤：R135 會把沒有 `PropertyData` 項目的欄位原樣放行，AEE 原本只在欄位被刪除時才還原並 sanitize，所以 `LayerOverrides`、`wceOverrideHide` 與自由繪圖欄位（`CustomDraw`、`CustomDrawSPS`、`OffsetX`、`OffsetY`、`MaskPriority`）會未經檢查就進入角色（來源可能是其他玩家）。現在一律以 sanitize 結果覆蓋，不合格就刪除。
+- `Character.Appearance` 唯讀：賦值改為呼叫 `InventoryReplaceAppearance()`。新增 `src/util/appearanceItems.ts`，替換 `lifecycle.ts`、`CharacterPreview.tsx`、`PhotoDialog.tsx`、`hideRestraintsController.ts`、`importExportController.ts`、`outfitsController.ts`、`uiController.ts`、`appearanceBundle.ts`、`heartLock.ts` 的直接賦值與 `push`／`splice`。
+  - 預覽角色與相片角色以原地清空取代 `= []`（賦值會補上預設身體）。
+  - `hideRestraints` 在每次重繪暫時替換外觀，改為原地、同順序還原，不再兩次完整驗證。
+  - 匯入、匯出、衣櫃套用與心形鎖保護走 BC 的 `InventoryReplaceAppearance`；穿戴現成物品走 `InventoryWearItems`。
+- `Item` 是 Proxy：心形鎖與自由繪圖同伴快照原本用 `{...item}`，會得到一般物件，且快照帶 `Property: undefined`，回滾後可能進入 R135 假設 `Property` 一定是物件的程式碼。改用 `AppearanceItem.fromAsset` 重建。
+- `InventoryRemoveItems` 掛鉤容忍 `null` 項目；它現在也是 `InventoryRemove` 與 `CharacterAppearanceSetItem` 的共同出口。
+- `bc-stubs` 升至 135.0.0；`bc-compat-baseline.json` 與 `bc-item-runtime.js` 以 R135 重新產生。
+- 測試：`test-r134-property-compat.mjs` 改名為 `test-r135-property-compat.mjs` 並改寫為 R135 行為；新增 `test-appearance-items.mjs`；`test-free-draw-property-roundtrip.mjs`、`test-heartlock-outfits.mjs`、`test-wardrobe-mutation.mjs` 補上新依賴。
+- 驗證：`tsc -b` 無錯誤、52／52 回歸腳本通過、lint 0 個錯誤、`check:bc` 與 R135 一致。**尚未在 R135 實機驗證**；`AppearanceRun` 與 `DialogDraw` 掛鉤本體需實機確認。
+
 ## 修正：BC R135 根字體放大造成 AEE 介面變形
 
 R135 在 `html` 設定 `font-size: min(4dvh, 2dvw)`，1rem 不再是 16px，而是隨視窗變動（約 26～43px）。Tailwind 的間距、字級、圓角都以 rem 計算，且 rem 不受 Shadow DOM 隔離，AEE 面板因此整體放大、版面跑掉。沒有明確字級的文字也會繼承宿主元素而被放大。

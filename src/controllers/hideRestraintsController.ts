@@ -1,6 +1,7 @@
 import {runtime} from '@/core/runtime';
 import {t} from '@/i18n/i18n';
 import {isInAppearanceScreen} from '@/core/appearanceScreenMachine';
+import {replaceAppearanceExact} from '@/util/appearanceItems';
 
 export function isHideRestraintsActive(): boolean {
   return runtime.hideRestraints;
@@ -30,17 +31,18 @@ export function withRestraintsHidden(C: Character, build: () => void): void {
     build();
     return;
   }
-  const original = C.Appearance;
+  const original = [...C.Appearance];
   const filtered = original.filter(item => !isRestraintItem(item));
   if (filtered.length === original.length) {
     build();
     return;
   }
-  C.Appearance = filtered;
+  // In place and exact: this runs on every canvas rebuild and must put back the same items in the same order.
+  replaceAppearanceExact(C, filtered);
   try {
     build();
   } finally {
-    C.Appearance = original;
+    replaceAppearanceExact(C, original);
   }
 }
 

@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-// BC-R134-COMPAT: ItemPropertiesValidate() rebuilds Item.Property from PropertyData only, which deletes
-// LayerOverrides and wceOverrideHide. Checks the restore hook and its sanitizers.
+// BC-R135-COMPAT: ItemPropertiesValidate() copies fields without a PropertyData entry through unvalidated
+// (R134 deleted them). Checks that the hook always replaces AEE's fields with sanitized copies, drops invalid
+// ones, and still restores them if a BC version deletes them.
 const compile = file => ts.transpileModule(fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), {
   compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
 }).outputText;
@@ -86,6 +87,9 @@ const goodRef = {o: 7, s: 0, r: 'a'.repeat(64), m: 'image/png', u: 'x'};
 }
 
 // ------------------------------------------------------------------ hook
+// R135: unregistered fields come back as the very same, unchecked references.
+const passThrough = source => () => ({value: {TranslationX: 1, ...source}, status: 'ok', errorDescriptions: {}});
+
 function install() {
   const hooks = new Map();
   const sdk = {hookFunction: (name, priority, fn) => hooks.set(name, {priority, fn})};
@@ -103,7 +107,7 @@ function install() {
   const hooks = install();
   assert.equal(hooks.size, 1);
   const {fn} = hooks.get('ItemPropertiesValidate');
-  // R134 behaviour: unregistered fields vanish, a brand-new object comes back.
+  // BC deleting unregistered fields (R134) must still be repaired.
   const dropped = () => ({value: {TranslationX: 1}, status: 'ok', errorDescriptions: {}});
 
   const source = {TranslationX: 1, LayerOverrides: [{SkewX: 0.3, FlipY: true}], wceOverrideHide: ['Bra'], PluginCustom: 1};
@@ -118,9 +122,17 @@ function install() {
   assert.equal(hostile.value.LayerOverrides, undefined);
   assert.equal(hostile.value.wceOverrideHide, undefined);
 
-  // Whatever BC (or another mod) already kept is never overwritten.
-  const kept = fn([source, {}], () => ({value: {LayerOverrides: [], wceOverrideHide: ['Panties']}}));
-  assert.deepEqual(plain(kept.value), {LayerOverrides: [], wceOverrideHide: ['Panties']});
+  // R135: BC passes the raw fields through. They are replaced by sanitized copies, never kept as they were.
+  const raw = {TranslationX: 1, LayerOverrides: [{SkewX: 0.3, FlipY: true, Shared: 'ok', Evil: {deep: 1}}], wceOverrideHide: ['Bra', 'Bra'], PluginCustom: 1};
+  const passed = fn([raw, {Group: {Family: 'Female3DCG'}}], passThrough(raw));
+  assert.deepEqual(plain(passed.value.LayerOverrides), [{SkewX: 0.3, FlipY: true, Shared: 'ok'}], 'nested unknown keys are stripped, flat ones (shared with LSCG) kept');
+  assert.deepEqual(plain(passed.value.wceOverrideHide), ['Bra'], 'duplicates are removed');
+  assert.notEqual(passed.value.LayerOverrides, raw.LayerOverrides, 'sanitized copy, not the source reference');
+  assert.equal(passed.value.PluginCustom, 1, 'fields AEE does not own are left to BC');
+  const badRaw = {LayerOverrides: 'x', wceOverrideHide: ['Nope']};
+  const bad = fn([badRaw, {}], passThrough(badRaw));
+  assert.equal('LayerOverrides' in bad.value, false, 'invalid pass-through data is deleted');
+  assert.equal('wceOverrideHide' in bad.value, false, 'a list naming an unknown group is rejected as a whole');
 
   // Degenerate inputs never throw.
   assert.doesNotThrow(() => fn([null, {}], dropped));
@@ -144,12 +156,16 @@ function install() {
   // Hostile payload on our asset: nothing unsafe is restored.
   const hostile = fn([{CustomDraw: 'http://evil/x.png', OffsetX: 'a', MaskPriority: 500}, asset('ItemCanvas1')], dropped);
   assert.deepEqual(plain(hostile.value), {TranslationX: 1, CustomDrawSPS: null});
-  // BC already kept a value: not overwritten.
-  const kept = fn([board, asset('ItemCanvas1')], () => ({value: {OffsetX: 99}}));
-  assert.equal(kept.value.OffsetX, 99);
+  // R135 passes the raw board through: hostile fields are removed, good ones are kept as copies.
+  const rawBoard = {CustomDraw: 'http://evil/x.png', OffsetX: 'a', OffsetY: 5, MaskPriority: 500};
+  const passed = fn([rawBoard, asset('ItemCanvas1')], passThrough(rawBoard));
+  assert.deepEqual(plain(passed.value), {TranslationX: 1, OffsetY: 5, CustomDrawSPS: null});
+  const goodBoard = fn([board, asset('ItemCanvas1')], passThrough(board));
+  assert.deepEqual(plain(goodBoard.value), {TranslationX: 1, CustomDraw: 'OK:abc', CustomDrawSPS: goodRef, OffsetX: 3, OffsetY: -4, MaskPriority: 20});
+  assert.notEqual(goodBoard.value.CustomDrawSPS, board.CustomDrawSPS);
   assert.doesNotThrow(() => fn([board, undefined], dropped));
 }
-// End-to-end regression of the "Invalid appearance update bundle" loop: replay R134's
+// End-to-end regression of the "Invalid appearance update bundle" loop: replay BC's
 // ExtendedItemInit() = ItemPropertiesValidate() + NoArch.Init() for a DrawingBoard. Init() re-adds each
 // baseline key that is `=== undefined` and returns true; ValidationSanitizeProperties() then flags the
 // whole appearance as invalid, the player re-pushes it, the server echoes it back, and so on forever.
@@ -157,10 +173,10 @@ function install() {
   const {fn} = install().get('ItemPropertiesValidate');
   const asset = {Name: 'DrawingBoard', Group: {Name: 'ItemCanvas1', Family: 'Female3DCG'}};
   const baseline = {CustomDraw: '', CustomDrawSPS: null, OffsetX: 0, OffsetY: 0, MaskPriority: 99};
-  // BC only keeps PropertyData fields; AEE's fields are gone after the native validation.
-  const bcValidate = () => ({value: {}, status: 'ok', errorDescriptions: {}});
+    // R135 hands the unregistered fields through untouched; AEE has to clean them.
+  const bcValidate = property => () => ({value: {...property}, status: 'ok', errorDescriptions: {}});
   const extendedItemInit = property => {
-    const value = fn([property, asset], bcValidate).value;
+    const value = fn([property, asset], bcValidate(property)).value;
     let update = false;
     for (const [name, v] of Object.entries(baseline)) {
       if (value[name] === undefined) { update = true; value[name] = v; }
@@ -189,4 +205,4 @@ function install() {
   assert.equal(hostile.update, true, 'hostile CustomDraw is still reported as invalid');
   assert.equal(extendedItemInit(hostile.value).update, false, 'and the sanitized board is stable afterwards');
 }
-console.log('r134 property compat: ok');
+console.log('r135 property compat: ok');

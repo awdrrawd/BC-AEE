@@ -29,6 +29,7 @@ import {
   APPEARANCE_HARD_BYTES, APPEARANCE_UPLOAD_BYTES, canvasEmbeddedData,
   formatBytesK, projectedAppearanceBytes,
 } from './appearanceSize';
+import {insertAppearanceItem, replaceAppearanceExact} from '@/util/appearanceItems';
 
 async function ensureSlotCanvasFromProperty(slot: Slot, item: Item | null, target: Character): Promise<boolean> {
   const p = item && item.Property ? (item.Property as AnyProps) : null;
@@ -266,10 +267,8 @@ function rollbackSession(session: SlotEditSession) {
     slot.offsetY = initialState.offsetY;
     slot.rotation = initialState.rotation;
     slot.scale = initialState.scale;
-    C.Appearance = C.Appearance.filter(value => value.Asset.Group.Name !== slot.maskGroup && value.Asset.Group.Name !== slot.visGroup);
-    for (const original of session.companions) {
-      C.Appearance.splice(Math.min(original.index, C.Appearance.length), 0, original.item);
-    }
+    replaceAppearanceExact(C, C.Appearance.filter(value => value.Asset.Group.Name !== slot.maskGroup && value.Asset.Group.Name !== slot.visGroup));
+    for (const original of session.companions) insertAppearanceItem(C, original.index, original.item);
     slot.isMask = initialState.isMask;
     slot.maskPriority = initialState.maskPriority;
   }

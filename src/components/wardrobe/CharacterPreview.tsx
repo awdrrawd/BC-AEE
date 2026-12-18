@@ -6,6 +6,7 @@ import {getTargetCharacter} from '@/core/wardrobeStore';
 import {collectDrawImages} from '@/core/drawImageTracker';
 import {isImagePending} from '@/core/bcImageCache';
 import {reportOnce} from '@/core/reportError';
+import {clearAppearance} from '@/util/appearanceItems';
 
 const RESOLUTION = 0.5;
 const PICTURE_WIDTH = CHARACTER_WIDTH * RESOLUTION;
@@ -184,7 +185,7 @@ export class CharacterPreview extends Component<Props, State> {
     this.character = character;
 
     try {
-      character.Appearance = [];
+      clearAppearance(character);
       if (!outfitHasBody(wearer.AssetFamily, outfit)) {
         const body = bundleAppearance(wearer.Appearance.filter(item => isBodyGroup(item.Asset.Group)));
         for (const entry of body) wearBundle(character, entry);
@@ -301,5 +302,5 @@ function discard(character: Character) {
   releaseCanvas(blinkCanvas);
   character.Canvas = null;
   character.CanvasBlink = null;
-  character.Appearance = [];
+  clearAppearance(character);
 }

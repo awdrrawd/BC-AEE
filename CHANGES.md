@@ -1,5 +1,9 @@
 # 變更說明
 
+## 修正：懸停試穿清空擴充道具的預設屬性
+
+道具清單中未穿戴物品的 `Property` 是 `{}`，懸停試穿時會覆蓋 `CharacterAppearanceSetItem` 剛初始化的資料，使 `TypeRecord` 遺失；讀取它的繪製腳本（例如 ECHO 服裝拓展的 `淫纹`）會拋出 `Cannot read properties of undefined`。現在只複製非空的 `Property`，複製後再呼叫 `ExtendedItemInit` 補齊缺少的欄位。新增 `scripts/test-hover-tryon-property.mjs`。
+
 ## 修正：相容 BC R135（Appearance 唯讀、Item Proxy、屬性驗證改為放行未知欄位）
 
 最低支援版本改為 R135，不再保留 R134 的退路。以 `bc-stubs` 135.0.0 執行 `tsc` 有 14 個錯誤，另有執行期語意改變：

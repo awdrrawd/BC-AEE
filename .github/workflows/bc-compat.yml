@@ -9,7 +9,7 @@ name: BC compatibility
 # Set the repository variables BC_REPO_URL / BC_REF to use another source, or pass a branch/tag when running it by hand.
 on:
   schedule:
-    - cron: '7 1 * * 1' # Monday 09:07 Asia/Taipei, off the busy top of the hour
+    - cron: '19 22 * * 5' # 週六 06:19 Asia/Taipei，避開整點排程擁擠
   workflow_dispatch:
     inputs:
       ref:

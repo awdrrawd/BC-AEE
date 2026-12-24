@@ -891,7 +891,13 @@ export function applyHoverTryOn(
       runtime.hoverTryOnBackup = null;
       return;
     }
-    if (copyItemData && item.Property) preview.Property = CommonCloneDeep(item.Property);
+    // Unworn dialog items carry an empty Property; copying it would wipe the defaults
+    // (TypeRecord etc.) that CharacterAppearanceSetItem just initialized.
+    if (copyItemData && item.Property && Object.keys(item.Property).length > 0) {
+      preview.Property = CommonCloneDeep(item.Property);
+      // Fill in whatever a partial Property is still missing.
+      ExtendedItemInit(character, preview, false, false);
+    }
     if (copyItemData && item.Craft) preview.Craft = CommonCloneDeep(item.Craft);
     runtime.hoverTryOnActive = true;
     runtime.hoverTryOnAsset = assetName;

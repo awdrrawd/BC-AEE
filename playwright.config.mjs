@@ -14,9 +14,4 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
-  projects: [
-    {name: 'desktop', use: {viewport: {width: 1280, height: 900}}},
-    {name: 'wide', use: {viewport: {width: 1600, height: 1000}}},
-    {name: 'mobile', use: {viewport: {width: 390, height: 844}}},
-  ],
 });

@@ -199,15 +199,23 @@ export function installAppearanceHooks() {
     return next(args);
   });
 
+  // Move a BC button into its compact rect and remember it for hit-testing.
+  const applyCompactRect = <T extends [number, number, number, number, ...unknown[]]>(
+    args: T, compact: {x: number; width: number},
+  ): T => {
+    const nextArgs = [...args] as T;
+    nextArgs[0] = compact.x;
+    nextArgs[2] = compact.width;
+    compactEditButtons.push({x: compact.x, y: args[1], w: compact.width, h: args[3], originalX: args[0]});
+    return nextArgs;
+  };
+
   // Only compact BC controls while an item is actively being edited/dyed.
   // The normal Appearance group/replacement list is deliberately untouched.
   bcAeeModSdk.hookFunction('DrawBackNextButton', 50, (args, next) => {
     const compact = compactEditButtonRect(args[0], args[1], args[2]);
     if (!compact) return next(args);
-    const nextArgs = [...args] as typeof args;
-    nextArgs[0] = compact.x;
-    nextArgs[2] = compact.width;
-    compactEditButtons.push({x: compact.x, y: args[1], w: compact.width, h: args[3], originalX: args[0]});
+    const nextArgs = applyCompactRect(args, compact);
     compactBackNextDepth++;
     try {
       return next(nextArgs);
@@ -219,10 +227,7 @@ export function installAppearanceHooks() {
     if (compactBackNextDepth) return next(args);
     const compact = compactEditButtonRect(args[0], args[1], args[2]);
     if (!compact) return next(args);
-    const nextArgs = [...args] as typeof args;
-    nextArgs[0] = compact.x;
-    nextArgs[2] = compact.width;
-    compactEditButtons.push({x: compact.x, y: args[1], w: compact.width, h: args[3], originalX: args[0]});
+    const nextArgs = applyCompactRect(args, compact);
     return next(nextArgs);
   });
 

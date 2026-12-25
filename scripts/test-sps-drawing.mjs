@@ -4,6 +4,10 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import {webcrypto} from 'node:crypto';
 const exports={}, data=new Map(), reads=[];
+const encoding={};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/components/mask-system/freeDraw/encoding.ts','utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+}).outputText,{exports:encoding,Uint8Array});
 class Reader {
   readAsDataURL(blob) { blob.arrayBuffer().then(buffer=>{this.result=`data:${blob.type};base64,${Buffer.from(buffer).toString('base64')}`;this.onload();}); }
 }
@@ -11,7 +15,7 @@ vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/components/mask-syste
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
 }).outputText,{exports,Player:{MemberNumber:1},ChatRoomCharacter:[],CharacterLoadCanvas(){},console,
   crypto:webcrypto,Blob,TextEncoder,Uint8Array,ArrayBuffer,DataView,FileReader:Reader,
-  require:name=>name==='@/core/sps'?{SPS_ORIGIN:'https://example.test',
+  require:name=>name==='./encoding'?encoding:name==='@/core/sps'?{SPS_ORIGIN:'https://example.test',
     writeSpsPublic:async(key,blob)=>data.set(key,await blob.arrayBuffer()),
     readSpsPublic:async(owner,key,revision)=>{reads.push({owner,key,revision});return data.get(key)??null;},
   }:{PROP_SPS_KEY:'SPS'},

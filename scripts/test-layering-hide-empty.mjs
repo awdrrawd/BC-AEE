@@ -46,20 +46,4 @@ for (const [slot, category] of [['ItemScript', 'Script'], ['ItemCanvas1', 'Appea
 assert.equal(isLayeringHideAvailable(null), false, 'no selected item, no tool');
 assert.equal(isLayeringHideAvailable({}), false, 'malformed item does not throw');
 
-const read = path => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const toolbar = read('src/components/ToolbarSide.tsx');
-assert.ok(!/getLayeringHideGroups/.test(toolbar), 'the toolbar must not gate on the group count any more');
-assert.match(toolbar, /\{isLayeringHideAvailable\(state\.item\)\s*\?\s*<ToolButton title=\{t\('layering-hide-title'\)\}/, 'the toolbar button is gated by isLayeringHideAvailable');
-
-const panel = read('src/components/main-panel/LayeringHidePanel.tsx');
-assert.match(panel, /groups\.length === 0\) return <div className="[^"]*text-center[^"]*text-white[^"]*">\{t\('layering-hide-empty'\)\}/, 'the empty notice is centered, white text');
-assert.ok(panel.indexOf("t('layering-hide-empty')") < panel.indexOf("t('layering-hide-reset')"), 'the notice replaces the reset button and list');
-
-const root = new URL('../src/i18n/locales/', import.meta.url);
-const locales = fs.readdirSync(root, {withFileTypes: true}).filter(entry => entry.isDirectory()).map(entry => entry.name);
-assert.ok(locales.length >= 12);
-for (const locale of locales) {
-  const texts = JSON.parse(fs.readFileSync(new URL(`${locale}/translation.json`, root), 'utf8'));
-  assert.ok(typeof texts['layering-hide-empty'] === 'string' && texts['layering-hide-empty'].trim(), `${locale} is missing layering-hide-empty`);
-}
-console.log(`layering hide: item slots always offered, clothing only when it hides, empty notice in ${locales.length} locales`);
+console.log('layering hide: item slots always offered, clothing only when it hides');

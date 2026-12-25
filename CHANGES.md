@@ -1,5 +1,13 @@
 # 變更說明
 
+## 維護：重複程式收攏、圖示來源補回、README 中英分離
+
+- ECHO 漢堡圖示以 ECHO 提供的 base64 為唯一來源，移除 `gen-source-icons.mjs`。
+- 精簡測試：移除 CI 檢查器、驗收夾具工具、Gizmo 子節點結構與架構圖版面測試；去掉比對原始碼字串、語系鍵與 React hook 呼叫順序的斷言；瀏覽器測試只跑一種視窗。
+- `hex`／`canvasBlob` 收攏到 `freeDraw/encoding.ts`；衣櫃維護的寫入與回復流程、BC 按鈕的緊湊排版各收攏為一個函式。
+- README 拆成中文（`README.md`）與英文（`README.en.md`），補上本地開發與測試說明。
+- `npm audit fix` 更新 lockfile（`ws`、`semver`）。
+
 ## 修正：懸停試穿清空擴充道具的預設屬性
 
 道具清單中未穿戴物品的 `Property` 是 `{}`，懸停試穿時會覆蓋 `CharacterAppearanceSetItem` 剛初始化的資料，使 `TypeRecord` 遺失；讀取它的繪製腳本（例如 ECHO 服裝拓展的 `淫纹`）會拋出 `Cannot read properties of undefined`。現在只複製非空的 `Property`，複製後再呼叫 `ExtendedItemInit` 補齊缺少的欄位。

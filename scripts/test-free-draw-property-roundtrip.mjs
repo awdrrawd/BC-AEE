@@ -91,6 +91,7 @@ function client({aeeHooks = true} = {}) {
   deps['@/util/appearanceBundle'] = bundle;
   context.TextEncoder = TextEncoder;
   deps['@/core/sps'] = {SPS_ORIGIN: 'https://storage.bondage-studio.org'};
+  deps['./encoding'] = load('src/components/mask-system/freeDraw/encoding.ts');
   deps['./spsDrawing'] = load('src/components/mask-system/freeDraw/spsDrawing.ts');
   const sizes = load('src/components/mask-system/freeDraw/appearanceSize.ts');
   if (aeeHooks) {

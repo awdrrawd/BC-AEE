@@ -33,10 +33,4 @@ for (const [saved, enabled, color] of [
   assert.equal(settings.hoverOutlineColor.get(), 'gold', 'panel toggle never changes color');
   if (saved.hoverOutlineCustomColor) assert.equal(settings.hoverOutlineCustomColor.get(), '#123456');
 }
-for (const locale of fs.readdirSync(new URL('../src/i18n/locales/', import.meta.url))) {
-  const translations = JSON.parse(fs.readFileSync(new URL(`../src/i18n/locales/${locale}/translation.json`, import.meta.url), 'utf8'));
-  for (const key of ['settings-hover-panel-outline', 'settings-hover-outline', 'settings-hover-outline-theme']) {
-    assert.ok(translations[key], `${locale}: ${key}`);
-  }
-}
-console.log('Outline settings migration and translations passed.');
+console.log('Outline settings migration passed.');

@@ -1,4 +1,5 @@
 import {readSpsPublic, writeSpsPublic} from '@/core/sps';
+import {canvasBlob, hex} from './encoding';
 
 const PREFIX = 'liko-aee:FreeDrawData/';
 const MAGIC = new TextEncoder().encode('AEELB1');
@@ -29,8 +30,6 @@ function currentOwner(): number {
   }
   return owner;
 }
-
-const hex = (bytes: Uint8Array) => [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
 
 function decode(buffer: ArrayBuffer | null): LibraryEntry[] {
   if (!buffer) return Array.from({length: PER_GROUP}, empty);
@@ -100,10 +99,6 @@ export function peekLibraryPage(page: number): LibraryEntry[] | null {
 
 export function ensureLibraryPage(page: number): Promise<LibraryEntry[]> {
   return loadGroup(page);
-}
-
-function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('canvas_encode_failed')), 'image/png'));
 }
 
 async function saveLibrarySlotImpl(index: number, name: string, canvas: HTMLCanvasElement): Promise<void> {

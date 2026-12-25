@@ -42,7 +42,7 @@ $env:PLAYWRIGHT_CHANNEL='msedge'
 npm run test:architecture
 ```
 
-未安裝 Edge 的環境依 Playwright 正常安裝 Chromium 後不設 channel。回歸測試使用模擬 SPS，不寫入帳號；`test:architecture` 的 15 項瀏覽器測試（5 個測試 × 3 種視窗）驗證文件頁與繪圖遮罩像素，不代表遊戲內衣櫃驗收通過。現有 Lint 為 0 errors、41 則警告（見[未完成事項](../代改進/unfinished-items.md)第 7 項）；12 個語系的翻譯皆已補齊，`check:i18n` 無缺漏。
+未安裝 Edge 的環境依 Playwright 正常安裝 Chromium 後不設 channel。回歸測試使用模擬 SPS，不寫入帳號；`test:architecture` 的瀏覽器測試驗證繪圖遮罩像素與 range 滾輪，不代表遊戲內衣櫃驗收通過。現有 Lint 為 0 errors、41 則警告（見[未完成事項](../代改進/unfinished-items.md)第 7 項）；12 個語系的翻譯皆已補齊，`check:i18n` 無缺漏。
 
 ## 3. 最小功能驗收（約 15–30 分鐘）
 

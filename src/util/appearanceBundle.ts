@@ -1,9 +1,13 @@
 import {sanitizeHeartLock, protectedGroup} from './heartLock';
 import {ignoreParseError} from '@/core/reportError';
 import {wearItems} from './appearanceItems';
+import {isOutfit} from './isOutfit';
 export function bundleAppearance(items: readonly Item[]): ItemBundle[] {
-  // R132 compression normalizes TypeRecord in place while gathering options.
-  // Saving/copying an outfit must not modify the currently worn item.
+  // BC compression (checked on R135) deletes unknown TypeRecord keys in place while gathering options,
+  // and saving/copying an outfit must not modify the worn item, so Property is deep-cloned.
+  // The spread makes a plain object, not an Item Proxy. That is fine here because it is only
+  // serialized (BC reads Asset/Color/Difficulty/Property/Craft); never put it in an appearance.
+  // cloneItemWithProperty() is not used: it re-parses Color, which could change what gets saved.
   const snapshots = items.map(item => ({...item, Property: item.Property ? CommonCloneDeep(item.Property) : item.Property}));
   return CommonCloneDeep(ServerAppearanceBundle(snapshots));
 }
@@ -79,9 +83,4 @@ function decodeBundleJson(code: string): unknown {
     }
   }
   return null;
-}
-
-function isOutfit(value: unknown): value is ItemBundle[] {
-  return Array.isArray(value) && value.length > 0 && value.every((entry: Partial<ItemBundle> | null) =>
-    !!entry && typeof entry.Group === 'string' && typeof entry.Name === 'string');
 }

@@ -278,11 +278,16 @@ function installWebGlPrototypePatch() {
         matrix[4] = -matrix[4];
         matrix[5] = -matrix[5];
       }
-      recordPickerMatrix(this, matrix);
-      alignDrawingMask(this, matrix);
-      runtime.originalUniformMatrix4fv!.call(this, runtime.lastMatrixLocation, false, matrix);
-      runtime.originalDrawArrays!.call(this, mode, first, count);
-      runtime.originalUniformMatrix4fv!.call(this, runtime.lastMatrixLocation, false, runtime.lastMatrixData);
+      try {
+        recordPickerMatrix(this, matrix);
+        alignDrawingMask(this, matrix);
+        runtime.originalUniformMatrix4fv!.call(this, runtime.lastMatrixLocation, false, matrix);
+        runtime.originalDrawArrays!.call(this, mode, first, count);
+      } finally {
+        // A throw must not leave the mirrored matrix, or a pending mirror pass, for the next draw.
+        runtime.originalUniformMatrix4fv!.call(this, runtime.lastMatrixLocation, false, runtime.lastMatrixData);
+        runtime.mirrorCopyFlags = null;
+      }
     }
     runtime.mirrorCopyFlags = null;
     return result;

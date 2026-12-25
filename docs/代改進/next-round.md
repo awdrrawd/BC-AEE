@@ -23,10 +23,8 @@
 | AEE 自己的舊資料遷移 | `core/storage.ts`、`core/wardrobeStorage.ts`（`migrateLegacyExtensionWardrobe`、`readLegacyLocalWardrobe`、`CUSTOM_BG_KEY`）、`core/spsWardrobe.ts`（`isSpsLegacyKey`） | 不是 BC 版本相容，是 AEE 早期版本的資料。是否移除取決於還有多少使用者停在舊版；需要使用者／發佈數據決定，不是技術問題。 |
 | 讀取舊 `LayerOverrides` 位移 | `core/bc.ts` `getAssetBaseXY` 附近、`hooks/renderHooks.ts`、`util/copyAppearance.ts` | 渲染舊 R131 前存檔的 `DrawingLeft/Top` 所需，屬於舊服裝熱修，依需求保留。若衣櫃遷移對話框已讓使用者搬完資料，可評估之後移除渲染端的讀取。 |
 | `typeof X === 'function'` 守衛 | `uiController.ts`（`AppearanceMenuBuild`、`AppearancePreviewBuild`）、`appearancePickerController.ts`、`layerManagerController.ts` 等 | 這些函式在 R134 都存在。載入順序用的守衛不能刪；純為 R132 API 變動加的可以刪，但每處要看是否位於「BC 尚未載入完」的路徑，並同步更新以替身提供全域的測試。 |
-| 傾斜／鏡射的 WebGL 原型補丁 | `hooks/renderHooks.ts` `installWebGlPrototypePatch` | 無替代掛點，必須保留。風險：影響整頁所有 WebGL2 呼叫、沒有還原機制。可補一個關閉功能時還原原型的路徑，並在 `drawArrays` 的鏡射重畫加錯誤保護。 |
+| 傾斜／鏡射的 WebGL 原型補丁 | `hooks/renderHooks.ts` `installWebGlPrototypePatch` | 無替代掛點，必須保留。風險：影響整頁所有 WebGL2 呼叫、沒有還原機制。鏡射重畫已有錯誤保護；目前沒有停用或卸載流程，原型還原需先建立該流程。 |
 | 背景 `drawImage` 補丁 | `controllers/backgroundController.ts` | 目前已只依 `DrawRoomBackground` 的 URL 判斷，且只在 Appearance／Crafting 畫面處理。若 BC 日後提供背景繪製掛點，可改用 ModSDK hook。 |
-| `mask-system/index.ts` 輪詢安裝 | `attemptInstall` | 載入順序用；BC 改名函式時會以 5 秒間隔永遠重試。建議達到上限後回報一次明確的錯誤並停止。 |
-| `appearanceBundle.ts` 的 TypeRecord 快照 | `bundleAppearance` | 註解寫「R132 壓縮會原地修改 TypeRecord」。已驗證：R134 的 `ExtendedItemGatherOptions` 仍會就地刪除未知 `TypeRecord` 鍵，快照必須保留；註解可改為描述此現況。 |
 
 ## 4. 遊戲內驗收（程式碼檢查無法取代）
 

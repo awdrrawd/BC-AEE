@@ -1,3 +1,4 @@
+import {isOutfit} from '@/util/isOutfit';
 import {sanitizeHeartLock} from '@/util/heartLock';
 import {ignoreParseError} from '@/core/reportError';
 import type {PendingImport, WardrobeSlotMeta} from '@/core/types';
@@ -22,15 +23,6 @@ interface WardrobeFile {
   savedAt: string;
   player: string;
   slots: WardrobeFileSlot[];
-}
-
-function isBundle(value: unknown): value is ItemBundle {
-  const entry = value as Partial<ItemBundle> | null;
-  return !!entry && typeof entry === 'object' && typeof entry.Group === 'string' && typeof entry.Name === 'string';
-}
-
-function isOutfit(value: unknown): value is ItemBundle[] {
-  return Array.isArray(value) && value.length > 0 && value.every(isBundle);
 }
 
 export function collectWardrobeSlots(source: WardrobeSource = activeWardrobeSource()): WardrobeFileSlot[] {

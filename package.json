@@ -37,6 +37,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "acorn": "^8.19.2",
     "bc-stubs": "135.0.0",
+    "bondage-club-mod-sdk": "1.2.0",
     "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",

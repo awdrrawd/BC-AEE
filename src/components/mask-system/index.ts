@@ -19,6 +19,7 @@ import {
   drawMaskGroupName,
   drawVisibleGroupName,
   MASK_INSTALL_FAST_ATTEMPTS,
+  MASK_INSTALL_MAX_ATTEMPTS,
   MASK_INSTALL_RETRY_MS,
   MASK_INSTALL_SLOW_RETRY_MS,
   MASK_SYNC_REPUSH_DELAY_MS,
@@ -260,8 +261,8 @@ export function installMaskSystem() {
 
   // BC assets / draw functions may not be ready the instant the bundle loads;
   // retry until image hooks, registration, and draw hooks are all in place.
-  // Poll quickly at first, then back off: if a hook never becomes available (e.g. a BC update
-  // renamed a function) this must not keep re-running every installer twice a second forever.
+  // Poll quickly at first, then back off, then give up with one report: a hook that never becomes
+  // available (e.g. a BC update renamed a function) must not keep re-running every installer.
   let attempts = 0;
   const attemptInstall = () => {
     const imageHooksReady = installImageHooks();
@@ -281,6 +282,14 @@ export function installMaskSystem() {
       return;
     }
     attempts++;
+    if (attempts >= MASK_INSTALL_MAX_ATTEMPTS) {
+      const pending = Object.entries({
+        imageHooksReady, registered, drawHooked, sanitizeHooked, callbacksInstalled,
+        assetReloadHooked, appearanceSyncHooked, peerDetectionReady,
+      }).filter(([, ready]) => !ready).map(([name]) => name);
+      reportOnce(`mask-system: installation gave up; not ready: ${pending.join(', ')}`);
+      return;
+    }
     setTimeout(attemptInstall, attempts < MASK_INSTALL_FAST_ATTEMPTS ? MASK_INSTALL_RETRY_MS : MASK_INSTALL_SLOW_RETRY_MS);
   };
   setTimeout(attemptInstall, MASK_INSTALL_RETRY_MS);

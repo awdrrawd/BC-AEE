@@ -17,10 +17,10 @@ const write = (file, text) => {
 try {
   // The CRC must match the standard CRC-32 check value and, more importantly, ModSDK's own originalHash.
   assert.equal(crc32('123456789'), 'CBF43926');
-  const sdkText = fs.readFileSync(new URL('../src/modsdk.js', import.meta.url), 'utf8').match(/^var bcModSdk=.*\}\(\);$/m)?.[0];
-  assert.ok(sdkText, 'bundled ModSDK source is found');
+  // The official package is a dev dependency only, at the version BC ships in Scripts/lib.
+  const sdkText = fs.readFileSync(new URL('../node_modules/bondage-club-mod-sdk/dist/bcmodsdk.js', import.meta.url), 'utf8');
   const sandbox = vm.createContext({TextEncoder, console, alert() {}});
-  vm.runInContext(`var window = globalThis; ${sdkText}`, sandbox);
+  vm.runInContext(`var window = globalThis;\n${sdkText}`, sandbox);
   vm.runInContext('function SampleLf(a) {\r\n  return a + "é";\r\n}\nfunction SampleCrlf(b) { return b; }', sandbox);
   // Read the sources first: ModSDK swaps the global for its router as soon as it is asked about a function.
   const originals = Object.fromEntries(['SampleLf', 'SampleCrlf'].map(name => [name, vm.runInContext(`${name}.toString()`, sandbox)]));
@@ -33,7 +33,6 @@ try {
   write('src/a.ts', "bcAeeModSdk.hookFunction('Alpha' as never, 1, hook);\nbcAeeModSdk.callOriginal(\"Beta\", args);\n");
   write('src/nested/b.tsx', "bcAeeModSdk.hookFunction(`Alpha`, 2, hook);\nconst n = 'X'; bcAeeModSdk.hookFunction(n, 1, hook);\n");
   write('src/declare/types.d.ts', "hookFunction(functionName: string): void;\nhookFunction('Ignored');\n");
-  write('src/modsdk.js', "hookFunction('AlsoIgnored', 1, f);\n");
   const hooked = collectHookedFunctions(path.join(workspace, 'src'), workspace);
   assert.deepEqual([...hooked.names.keys()].sort(), ['Alpha', 'Beta']);
   assert.deepEqual(hooked.names.get('Alpha').locations, ['src/a.ts:1', 'src/nested/b.tsx:1']);

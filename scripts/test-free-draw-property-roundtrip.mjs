@@ -87,6 +87,7 @@ function client({aeeHooks = true} = {}) {
   for (const clothing of ['Cloth', 'Bra']) groups.set(clothing, {Name: clothing, Asset: []}); // wceOverrideHide targets
   deps['./heartLock'] = {sanitizeHeartLock: value => value, protectedGroup: () => false};
   deps['./appearanceItems'] = {wearItems: (character, item) => { character.Appearance.push(item); return [item]; }};
+  deps['./isOutfit'] = load('src/util/isOutfit.ts');
   const bundle = load('src/util/appearanceBundle.ts');
   deps['@/util/appearanceBundle'] = bundle;
   context.TextEncoder = TextEncoder;

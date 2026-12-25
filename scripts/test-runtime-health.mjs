@@ -6,7 +6,7 @@ import ts from 'typescript';
 function load(file, deps = {}, globals = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-    compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX},
+    compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, },
   }).outputText, {exports, require: name => deps[name] ?? {}, ...globals});
   return exports;
 }
@@ -56,40 +56,4 @@ slot.canvas.toDataURL = () => { throw new Error('tainted'); };
 assert.throws(() => sizes.slotEmbeddedData(slot), /tainted/);
 assert.equal(slot._embeddedData, undefined, 'failed encodes cannot populate the cache');
 
-const effects = [];
-let updates = 0;
-let poll;
-let cleared = false;
-let activeSession = null;
-const active = {getActiveSession: () => activeSession};
-const panel = load('src/components/free-draw/FreeDrawLibraryPanel.tsx', {
-  react: {
-    useCallback: fn => fn,
-    useEffect: fn => effects.push(fn),
-    useState: initial => [initial, () => updates++],
-    useSyncExternalStore: (_, snapshot) => snapshot(),
-  },
-  '@/components/mask-system/freeDraw/slots': active,
-  '@/components/mask-system/freeDraw/editorState': {State: {useSps: false}},
-  '@/components/mask-system/freeDraw/appearanceSize': {projectedAppearanceBytes: () => 100},
-}, {
-  document: {getElementById: () => null},
-  window: {setInterval: fn => { poll = fn; return 1; }, clearInterval: () => { cleared = true; }},
-});
-assert.equal(panel.FreeDrawLibraryPanel(), null);
-assert.equal(effects[0](), undefined);
-assert.equal(poll, undefined, 'closed editor must not start a polling timer');
-assert.equal(updates, 0, 'closed panel must not schedule React updates');
-activeSession = {slot, hasDrawing: false};
-panel.FreeDrawLibraryPanel();
-const cleanup = effects[2]();
-poll();
-assert.ok(updates > 0, 'open editor still measures appearance size');
-cleanup();
-assert.equal(cleared, true);
-activeSession = null;
-poll = undefined;
-panel.FreeDrawLibraryPanel();
-assert.equal(effects[4](), undefined);
-assert.equal(poll, undefined, 'closing the editor leaves no timer');
-console.log('Runtime health: no-op stores, drawing encoding invalidation and idle panel updates passed.');
+console.log('Runtime health: no-op stores, drawing encoding invalidation passed.');

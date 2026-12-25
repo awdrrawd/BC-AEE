@@ -101,7 +101,7 @@ flowchart TD
 - 圖中的連線表示「功能 → 責任 → 相關檔案」，不是編譯器 import 依賴圖；UI／Core 等標籤描述責任，可能與現有目錄不同。
 - SVG 不設定固定 `viewBox`，與絕對定位的節點共用 CSS 像素座標。修改節點寬度、欄位或間距時須同步調整 `renderGraph()` 的端點。
 - 新增／移動模組時更新圖中的 `features`、本指南及專題文件；各份 Markdown 頂部保留架構圖與索引連結。
-- `npm test` 統一執行回歸腳本；`npm run check:docs`、`npm run check:i18n` 與 `npm run test:architecture` 檢查文件、翻譯及架構圖。CI 與部署條件見 [GitHub Actions 與手動設定](./github-actions.md)。
+- `npm test` 統一執行回歸腳本；`npm run check:docs`、`npm run check:i18n` 與 `npm run test:architecture` 檢查文件、翻譯及瀏覽器行為。CI 與部署條件見 [GitHub Actions 與手動設定](./github-actions.md)。
 - GitHub Pages 上傳 `dist/`；`scripts/build-docs.mjs` 在 npm postbuild 把架構圖與舊路徑轉址放入 `dist/docs/`。需合併 main 並成功部署後，線上入口才會更新。其他 Markdown 與原始碼仍由 GitHub 提供。
 
 ## 文件索引

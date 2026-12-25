@@ -3,7 +3,7 @@ import {readFile, writeFile} from 'node:fs/promises';
 const packageJsonPath = new URL('../package.json', import.meta.url);
 // loader.user.js has an independent version and is bumped manually only when
 // the loader mechanism itself changes.
-const readmePath = new URL('../README.md', import.meta.url);
+const readmePaths = ['../README.md', '../README.en.md'].map(path => new URL(path, import.meta.url));
 
 const packageJson = JSON.parse(await readFile(packageJsonPath, 'utf8'));
 const version = packageJson.version;
@@ -28,6 +28,8 @@ async function replaceInFile(path, replacements) {
   }
 }
 
-await replaceInFile(readmePath, [
-  [/version-.+?-purple\.svg/g, `version-${version}-purple.svg`],
-]);
+for (const readmePath of readmePaths) {
+  await replaceInFile(readmePath, [
+    [/version-.+?-purple\.svg/g, `version-${version}-purple.svg`],
+  ]);
+}

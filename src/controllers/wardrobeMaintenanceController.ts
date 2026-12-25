@@ -43,6 +43,21 @@ function assertDrawingPlanUnchanged(source: WardrobeSource, plan: readonly Pick<
   }
 }
 
+/** Write the prepared rows and persist them; restore the original rows if saving fails. */
+async function commitWardrobeRows(source: WardrobeSource,
+  plan: readonly Pick<DrawingMigrationSlot, 'index' | 'name' | 'before'>[],
+  prepared: readonly {index: number; name: string; outfit: DrawingMigrationSlot['before']}[], check: () => void) {
+  for (const row of prepared) source.writeSlot(row.index, row.outfit, row.name);
+  try {
+    if (!await source.persist(prepared.map(row => row.index))) throw new Error('save_failed');
+    check();
+  } catch (error) {
+    check();
+    for (const row of plan) source.writeSlot(row.index, row.before, row.name);
+    throw error;
+  } finally { bumpWardrobeData(); }
+}
+
 export async function migrateEmbeddedWardrobeDrawings() {
   const source = activeWardrobeSource();
   const check = checkedIdentity();
@@ -70,15 +85,7 @@ export async function migrateEmbeddedWardrobeDrawings() {
       }, check);
       check();
       assertDrawingPlanUnchanged(source, plan);
-      for (const row of prepared) source.writeSlot(row.index, row.outfit, row.name);
-      try {
-        if (!await source.persist(prepared.map(row => row.index))) throw new Error('save_failed');
-        check();
-      } catch (error) {
-        check();
-        for (const row of plan) source.writeSlot(row.index, row.before, row.name);
-        throw error;
-      } finally { bumpWardrobeData(); }
+      await commitWardrobeRows(source, plan, prepared, check);
       showToast(t('wardrobe-drawing-done'));
       return true;
     }, source);
@@ -104,15 +111,7 @@ export async function repairWardrobeOpacity() {
       const prepared = plan.map(row => ({...row, outfit: repairOutfitOpacity(row.before, opacityLayers).outfit}));
       check();
       assertDrawingPlanUnchanged(source, plan);
-      for (const row of prepared) source.writeSlot(row.index, row.outfit, row.name);
-      try {
-        if (!await source.persist(prepared.map(row => row.index))) throw new Error('save_failed');
-        check();
-      } catch (error) {
-        check();
-        for (const row of plan) source.writeSlot(row.index, row.before, row.name);
-        throw error;
-      } finally { bumpWardrobeData(); }
+      await commitWardrobeRows(source, plan, prepared, check);
       showToast(t('wardrobe-opacity-done'));
       return true;
     }, source);

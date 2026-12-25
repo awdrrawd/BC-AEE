@@ -11,7 +11,7 @@
 | Job／服務 | 內容 | 失敗或警告的效果 |
 | --- | --- | --- |
 | `Code and docs` | `npm ci`、lint、所有 `scripts/test-*.mjs`、文件參照、翻譯報告 | lint／回歸／文件錯誤阻擋建置與部署；翻譯差異只警告，JSON 格式或值型別錯誤仍失敗。 |
-| `Architecture browser` | Chromium 在 1280、1600、390 px 三種視窗執行 5 個測試（共 15 項）：架構圖 16 個功能的 SVG 端點、舊網址轉跳／搜尋／檔案連結／縮放，以及自由繪圖遮罩像素（R132 Map 與 R133 ImageCache 兩種圖片快取）與 range 滾輪行為 | 失敗阻擋建置與部署，保留截圖及 trace；HTML 報告保留 7 天。 |
+| `Architecture browser` | Chromium 測試自由繪圖遮罩像素（兩種圖片快取）與 range 滾輪行為 | 失敗阻擋建置與部署，保留截圖及 trace；HTML 報告保留 7 天。 |
 | `Build` | 前兩個 job 通過後執行 TypeScript／Vite 建置、輸出 JS／CSS 原始及 gzip 體積、檢查 README 版本同步 | 失敗不部署。體積是該次提交的報告，目前不比較基準或設定阻擋門檻。 |
 | `Deploy Pages` | 只部署同一次 main 工作流建置並上傳的 `dist/` artifact | 使用 `github-pages` environment；只有此 job 取得 `pages: write`、`id-token: write`。 |
 | Dependabot | 每週六台北時間 08:03 檢查 npm 與 GitHub Actions | 建立更新 PR，不自動合併；npm minor／patch 分組，`bc-stubs` 與 major 更新獨立；新版本發布滿 7 天才提出（安全性更新不受影響）。 |
@@ -49,7 +49,7 @@ npm run build
 npm run report:size
 ```
 
-`npm test` 會自動收集 `scripts/test-*.mjs`，目前共 47 個（含 CI 檢查器測試 `test-ci-checks.mjs` 與語系佔位符測試 `test-i18n-placeholders.mjs`）；新增符合命名的腳本不需要修改 YAML。每個腳本在獨立 Node 程序執行，失敗或逾時會使整體失敗。
+`npm test` 會自動收集 `scripts/test-*.mjs`，包含語系佔位符測試 `test-i18n-placeholders.mjs`；新增符合命名的腳本不需要修改 YAML。每個腳本在獨立 Node 程序執行，失敗或逾時會使整體失敗。
 
 文件檢查涵蓋根 README、docs 下的 Markdown／HTML 靜態本地檔案或目錄參照，以及架構圖的來源檔案與功能 ID；大小寫也必須正確。它不連外查遠端網址、不解析 Markdown 章節錨點，也不是完整 Markdown 語法解析器。改變架構圖 `features` 資料格式時，須同步維護檢查器。
 
@@ -74,6 +74,6 @@ BC compatibility 的用法與基準更新見[上游與模組相容性追蹤](../
 2026-12-10 在 Linux 沙箱（Node.js 22.23.5；CI 使用 Node 24）依目前 main 加上本次文件／檢查器修正實測：
 
 - `npm ci`、`npm run lint`（0 errors、41 個既有 React Compiler 警告）、`npm test`（47/47）、`npm run check:docs`（235 個本地參照、16 個架構功能）、`npm run check:i18n -- --strict`（12 個語系 key、插值參數與空值檢查均無差異）、`npm run build` 皆通過；`app.js` 為 1835.7 KiB（gzip 668.3 KiB），仍超過 1000 kB 的 chunk 警告門檻。
-- `test:architecture` 15 項（5 個測試 × 3 種視窗）在 Chromium 全數通過。沙箱無法下載專案鎖定版本的 Playwright 瀏覽器，改用預裝的 Chromium 執行；官方 Chromium 在 GitHub Actions 的結果仍以實際執行為準。
+- `test:architecture` 15 項（5 個測試 × 3 種視窗）在 Chromium 全數通過。沙箱無法下載專案鎖定版本的 Playwright 瀏覽器，改用預裝的 Chromium 執行；官方 Chromium 在 GitHub Actions 的結果仍以實際執行為準。（此為當時紀錄；架構圖版面測試已移除。）
 - `npm audit --omit=dev` 為 0；開發依賴剩 4 項 high，皆來自型別專用的 `bc-stubs` 依賴鏈（見[上游與模組相容性追蹤](../持續追蹤/upstream-compatibility.md)）。
 - YAML 已解析驗證；GitHub 託管 runner、Pages environment 和遠端權限尚未實際執行驗證。

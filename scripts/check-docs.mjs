@@ -35,7 +35,7 @@ function check(file, href) {
     errors.push(`${path.relative(root, file)} → ${href}: ${error.message}`);
   }
 }
-for (const file of [path.join(root, 'README.md'), ...walk(docs).filter(file => /\.(?:md|html)$/.test(file))]) {
+for (const file of [...['README.md', 'README.en.md'].map(name => path.join(root, name)).filter(existsSync), ...walk(docs).filter(file => /\.(?:md|html)$/.test(file))]) {
   let text = readFileSync(file, 'utf8');
   if (file.endsWith('.md')) {
     text = text.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\s*$/gm, '').replace(/`[^`\n]+`/g, '');

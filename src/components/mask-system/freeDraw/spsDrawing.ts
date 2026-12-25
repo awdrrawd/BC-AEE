@@ -2,6 +2,7 @@ import {readSpsPublic, SPS_ORIGIN, writeSpsPublic} from '@/core/sps';
 import type {AnyProps} from './types';
 import {PROP_SPS_KEY} from '../constants';
 import {reportOnce} from '@/core/reportError';
+import {canvasBlob, hex} from './encoding';
 
 const LEGACY_KEY = 'liko-aee:freedraw/1';
 const activeKey = (slot: number) => `liko-aee:FreeDraw/${slot + 1}`;
@@ -63,8 +64,6 @@ function decode(buffer: ArrayBuffer | null): Entry[] {
   return entries;
 }
 
-const hex = (bytes: Uint8Array) => [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
-
 function refreshCharacters() {
   try {
     const characters: Character[] = [Player, ...(ChatRoomCharacter ?? [])];
@@ -110,10 +109,6 @@ export async function downloadSpsDrawing(ref: SpsDrawRef): Promise<Blob | null> 
   const entry = decode(await readSpsPublic(ref.o, LEGACY_KEY, ref.r))[ref.s];
   return entry.data.length && hex(entry.hash) === ref.r
     ? new Blob([entry.data], {type: entry.mime || ref.m}) : null;
-}
-
-function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('canvas_encode_failed')), 'image/png'));
 }
 
 export async function uploadSpsBlob(slot: number, blob: Blob): Promise<SpsDrawRef> {

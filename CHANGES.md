@@ -1,5 +1,15 @@
 # 變更說明
 
+## 維護：移除自帶 ModSDK、R135 風險收斂
+
+- 刪除 `src/modsdk.js`／`modsdk.d.ts`，改用 BC 頁面載入的 `Scripts/lib/bcmodsdk.min.js`（`window.bcModSdk`）。AEE 的註冊邏輯移到 `src/modsdk.ts`；找不到 `bcModSdk` 時丟出明確錯誤。原自帶的 SDK 本體與 R135 內建版本逐位元組相同（1.2.0）。
+- `bondage-club-mod-sdk@1.2.0` 只作為 devDependency，供 `test-bc-compat.mjs` 核對雜湊演算法。
+- `PoseWindow`／`OffsetPanel`／`BgSettingsPanel` 的標題列（拖曳與關閉）收攏為 `FloatingPanelHeader`，DOM 與拖曳呼叫順序不變。
+- `isOutfit` 收攏到 `util/isOutfit.ts`。
+- 遮罩安裝重試上限 240 次（約 11 分鐘），停止時回報未就緒的項目。
+- 鏡射重畫改用 `try/finally`，例外時仍還原矩陣。
+- `bundleAppearance` 註解更新為 R135；新增 `test-bundle-item-proxy.mjs`，以 R135 原始函式確認 Item Proxy 打包完整、還原後穩定、不修改身上道具。**仍需實機驗證衣櫃儲存與匯出。**
+
 ## 維護：重複程式收攏、圖示來源補回、README 中英分離
 
 - ECHO 漢堡圖示以 ECHO 提供的 base64 為唯一來源，移除 `gen-source-icons.mjs`。

@@ -51,7 +51,7 @@ assert.equal(legacy[0].name,'Legacy');
 console.log('Archive recovery: published snapshot, metadata, legacy and invalid input passed');
 const fileModule={};
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/core/wardrobeFile.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
- exports:fileModule,require:key=>key.endsWith('spsMaintenance')?{recoverSpsArchive}:{decodeBundles:()=>null},
+ exports:fileModule,require:key=>key.endsWith('spsMaintenance')?{recoverSpsArchive}:key.endsWith('isOutfit')?load('src/util/isOutfit.ts'):{decodeBundles:()=>null},
 });
 assert.equal((await fileModule.parseWardrobeFile(JSON.stringify(snapshot)))[0].name,'Saved');
 assert.equal((await fileModule.parseWardrobeFile(JSON.stringify({format:'aee-wardrobe',version:1,slots:[{index:3,name:'Standard',outfit}]})))[0].sourceIndex,3);

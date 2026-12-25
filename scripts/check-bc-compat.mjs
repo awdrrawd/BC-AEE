@@ -23,7 +23,7 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const DEFAULT_BASELINE = path.join(ROOT, 'scripts', 'bc-compat-baseline.json');
 const HOOK_CALL = /\b(hookFunction|patchFunction|removePatches|callOriginal|getOriginalHash)\(\s*(['"`])([^'"`\n]+)\2/g;
 const DYNAMIC_CALL = /\b(?:hookFunction|patchFunction|removePatches|callOriginal|getOriginalHash)\(\s*(?!['"`)])/g;
-const SKIPPED_SOURCES = new Set(['src/modsdk.js', 'src/i18n/flags-engine.js']);
+const SKIPPED_SOURCES = new Set(['src/i18n/flags-engine.js']);
 
 function walk(directory) {
   if (!fs.existsSync(directory)) return [];

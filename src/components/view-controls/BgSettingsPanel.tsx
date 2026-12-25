@@ -28,6 +28,7 @@ import {getViewSettings} from '@/core/viewSettings';
 import {localBackgroundId} from '@/core/backgroundImageStore';
 import {Pencil} from '@/components/main-panel/icons/Icons';
 import {scaleStyle} from '@/util/scaleStyle';
+import {FloatingPanelHeader} from '@/components/view-controls/FloatingPanelHeader';
 
 function ColorSettingRow({color, onChange, onPick}: {
   color: string;
@@ -79,7 +80,6 @@ export function BgSettingsPanel({state}: { state: AeeState }) {
   const bgImgEnabled = useSetting(view.bgImgEnabled);
   const bgImgUrl = useSetting(view.bgImgUrl);
   const [uploading, setUploading] = useState(false);
-  const drag = useRef<{ pointerId: number; sx: number; sy: number; left: number; top: number } | null>(null);
   const urlRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   if (!state.bg.settingsOpen) return null;
@@ -90,35 +90,10 @@ export function BgSettingsPanel({state}: { state: AeeState }) {
   return <div className="fixed z-1000002 overflow-visible">
     <Panel className="fixed w-90"
            style={scaleStyle(state.canvasRect!.width / 2000 * 1.75, {left, top})}>
-      <div
-        className="flex min-h-[42px] cursor-grab items-center justify-between border-b border-zinc-700 bg-zinc-900 px-3 py-2 active:cursor-grabbing"
-        onPointerDown={event => {
-          if ((event.target as HTMLElement).closest('button')) return;
-          event.preventDefault();
-          event.currentTarget.setPointerCapture(event.pointerId);
-          drag.current = {pointerId: event.pointerId, sx: event.clientX, sy: event.clientY, left, top};
-        }}
-        onPointerMove={event => {
-          if (!drag.current || drag.current.pointerId !== event.pointerId) return;
-          moveBgSettings(drag.current.left + event.clientX - drag.current.sx, drag.current.top + event.clientY - drag.current.sy);
-        }}
-        onPointerUp={event => {
-          if (!drag.current || drag.current.pointerId !== event.pointerId) return;
-          if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-          drag.current = null;
-        }}
-        onPointerCancel={event => {
-          if (drag.current?.pointerId === event.pointerId) drag.current = null;
-        }}
-        onLostPointerCapture={event => {
-          if (drag.current?.pointerId === event.pointerId) drag.current = null;
-        }}
-      >
-        <span
-          className="text-[13px] font-bold uppercase text-[var(--aee-accent)]">{t('background-settings-panel-title')}</span>
-        <button type="button" className="h-[25px] w-[35px] rounded border border-red-800 bg-red-950/60 p-0 text-red-200 transition hover:border-red-300 hover:bg-red-900"
-                aria-label={t('background-settings-panel-title')} onClick={() => openBgSettings(false)}><X className="mx-auto h-4 w-4"/></button>
-      </div>
+      <FloatingPanelHeader
+        className="px-3 py-2" left={left} top={top} onMove={moveBgSettings}
+        title={t('background-settings-panel-title')} titleClassName="text-[13px] font-bold uppercase text-[var(--aee-accent)]"
+        closeLabel={t('background-settings-panel-title')} onClose={() => openBgSettings(false)}/>
       <div className="flex flex-col gap-2.5 p-3">
         <BgSection title={t('background-settings-solid-section-title')} enabled={bgEnabled} onChange={setBgEnabled}>
           <ColorSettingRow color={bgColor} onChange={setBgColor} onPick={() => openBgColorPicker('solid')}/>

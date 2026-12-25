@@ -16,13 +16,14 @@ import {
 import {Switch} from '@/components/ui/Switch';
 import {OffsetSlider} from '@/components/view-controls/OffsetSlider';
 import {Button, IconButton} from '@/components/ui/Button';
-import {ChevronDown, ChevronUp, X} from '@/components/main-panel/icons/Icons';
+import {ChevronDown, ChevronUp} from '@/components/main-panel/icons/Icons';
 import {Panel} from '@/components/ui/Panel';
 import {clamp} from '@/util/math';
 import {useSetting} from '@/core/settings';
 import {getViewSettings} from '@/core/viewSettings';
 import {useAnimatedPresence} from '@/components/view-controls/useAnimatedPresence';
 import {scaleStyle} from '@/util/scaleStyle';
+import {FloatingPanelHeader} from '@/components/view-controls/FloatingPanelHeader';
 
 export function OffsetPanel({state}: { state: AeeState }) {
   const presence = useAnimatedPresence(state.offset.open);
@@ -30,7 +31,6 @@ export function OffsetPanel({state}: { state: AeeState }) {
   const charOffsetX = useSetting(view.charOffsetX);
   const charOffsetY = useSetting(view.charOffsetY);
   const charScale = useSetting(view.charScale);
-  const drag = useRef<{ pointerId: number; sx: number; sy: number; left: number; top: number } | null>(null);
   const minimapThumbRef = useRef<HTMLSpanElement>(null);
   const pendingOffsetRef = useRef<{ x: number; y: number } | null>(null);
   const offsetFrameRef = useRef<number | null>(null);
@@ -110,41 +110,16 @@ export function OffsetPanel({state}: { state: AeeState }) {
   return <Panel
     className={`${presence.closing ? 'aee-panel-fade-exit' : 'aee-panel-fade-enter'} fixed z-1000002 w-64`}
     style={scaleStyle(state.canvasRect!.width / 2000 * 1.5, {left, top})}>
-    <div
-      className="flex min-h-[42px] cursor-grab items-center justify-between border-b border-zinc-700 bg-zinc-900 px-2.5 py-1.5 active:cursor-grabbing"
-      onPointerDown={event => {
-        if ((event.target as HTMLElement).closest('button')) return;
-        event.preventDefault();
-        event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = {pointerId: event.pointerId, sx: event.clientX, sy: event.clientY, left, top};
-      }}
-      onPointerMove={event => {
-        if (!drag.current || drag.current.pointerId !== event.pointerId) return;
-        moveOffsetPanel(drag.current.left + event.clientX - drag.current.sx, drag.current.top + event.clientY - drag.current.sy);
-      }}
-      onPointerUp={event => {
-        if (!drag.current || drag.current.pointerId !== event.pointerId) return;
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-        drag.current = null;
-      }}
-      onPointerCancel={event => {
-        if (drag.current?.pointerId === event.pointerId) drag.current = null;
-      }}
-      onLostPointerCapture={event => {
-        if (drag.current?.pointerId === event.pointerId) drag.current = null;
-      }}
-    >
-      <span
-        className="text-[11px] font-bold uppercase text-(--aee-accent)">⟳ {t('offset-panel-title')}</span>
-      <div className="flex gap-1">
+    <FloatingPanelHeader
+      className="px-2.5 py-1.5" left={left} top={top} onMove={moveOffsetPanel}
+      title={<>⟳ {t('offset-panel-title')}</>} titleClassName="text-[11px] font-bold uppercase text-(--aee-accent)"
+      closeLabel={t('offset-panel-title')} onClose={() => toggleOffsetPanel(false)}
+      actions={<>
         <IconButton className="h-[25px] w-[35px]" icon={state.offset.collapsed ? <ChevronUp className="h-4 w-4"/> : <ChevronDown className="h-4 w-4"/>}
                     aria-label={t('offset-panel-title')} onClick={toggleOffsetCollapsed}/>
         <Button iconOnly className="h-[25px] w-[35px]" aria-label={t('offset-panel-title')}
                 onClick={() => resetOffset('all')}>↺</Button>
-        <button type="button" className="h-[25px] w-[35px] rounded border border-red-800 bg-red-950/60 p-0 text-red-200 transition hover:border-red-300 hover:bg-red-900"
-                aria-label={t('offset-panel-title')} onClick={() => toggleOffsetPanel(false)}><X className="mx-auto h-4 w-4"/></button>
-      </div>
-    </div>
+      </>}/>
     <div className="bg-zinc-950 px-2.5 pt-2">
       <div className="relative h-28 cursor-crosshair overflow-visible rounded border border-zinc-700 bg-zinc-900"
            onMouseDown={minimapPick}>

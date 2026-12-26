@@ -604,6 +604,10 @@ export function resetPriority(layerId: LayerId) {
 }
 
 export function installSettingEffects() {
+  settings.transparentNoMask.onChange(() => {
+    // Masks are resolved while a canvas is built, so rebuild the characters already on screen.
+    for (const character of Character) CharacterLoadCanvas(character);
+  });
   settings.hoverHighlight.onChange(enabled => {
     if (!enabled) stopHoverHighlight(true);
   });

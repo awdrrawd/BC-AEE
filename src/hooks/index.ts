@@ -17,6 +17,7 @@ import {installHiddenArousalHook} from '@/hooks/hiddenArousalHook';
 import {installDrawingHooks} from '@/hooks/drawingHooks';
 import {installDebugApi} from '@/core/debug';
 import {installPropertyCompatHooks} from '@/hooks/propertyCompatHooks';
+import {installSeeThroughHooks} from '@/hooks/seeThroughHooks';
 
 export function installAeeHooks() {
   installDebugApi();
@@ -25,6 +26,7 @@ export function installAeeHooks() {
   installSettingEffects();
   installDrawingHooks();
   installRenderHooks();
+  installSeeThroughHooks();
   installAppearanceHooks();
   installItemColorHooks();
   installMenuHooks();

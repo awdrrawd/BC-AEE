@@ -46,7 +46,7 @@ assert.deepEqual(menus.pop(), [character, group], 'copy/paste refresh retains th
 const watchers = new Map();
 const setting = key => ({get: () => false, set() {}, onChange: callback => watchers.set(key, callback)});
 const settings = Object.fromEntries(['hoverHighlight', 'hoverHighlightChar', 'hoverOutlinePanel', 'hoverTryOn',
-  'hairCharacterPreview', 'characterPreviewActive', 'enableCopyPaste', 'hideLscgLayers'].map(key => [key, setting(key)]));
+  'hairCharacterPreview', 'characterPreviewActive', 'enableCopyPaste', 'hideLscgLayers', 'transparentNoMask'].map(key => [key, setting(key)]));
 const ui = load('src/controllers/uiController.ts', {
   '@/core/settings': {settings}, '@/core/bc': {getCurrentItem: () => null},
   '@/core/store': {getState: () => ({visible: false})},

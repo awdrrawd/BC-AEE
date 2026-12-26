@@ -69,6 +69,10 @@
       "hash": "96475285",
       "file": "Screens/Character/Appearance/Appearance.js"
     },
+    "CharacterAppearanceSortLayers": {
+      "hash": "B2B3D684",
+      "file": "Screens/Character/Appearance/Appearance.js"
+    },
     "CharacterAppearanceVisible": {
       "hash": "376C3073",
       "file": "Screens/Character/Appearance/Appearance.js"

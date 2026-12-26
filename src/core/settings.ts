@@ -114,6 +114,7 @@ export const settings = {
   // button can stay visible (and re-enabled) regardless of the preview state.
   characterPreviewActive: bool('characterPreviewActive', true),
   enableCopyPaste: bool('enableCopyPaste', false),
+  transparentNoMask: bool('transparentNoMask', true),
   hideLscgLayers: bool('hideLscgLayers', false),
   hideBcxImportExport: bool('hideBcxImportExport', false),
   hideArousalUi: bool('hideArousalUi', false),

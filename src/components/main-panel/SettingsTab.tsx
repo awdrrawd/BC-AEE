@@ -46,6 +46,8 @@ export function SettingsTab() {
                   tooltip={t('settings-hair-character-preview-tooltip')}/>
       <SettingRow label={t('settings-hide-unnecessary-appearance-buttons')} setting={settings.hideUnnecessaryAppearanceButtons}
                   tooltip={t('settings-hide-unnecessary-appearance-buttons-tooltip')}/>
+      <SettingRow label={t('settings-transparent-no-mask')} setting={settings.transparentNoMask}
+                  tooltip={t('settings-transparent-no-mask-tooltip')}/>
       <SettingRow label={t('settings-hide-lscg-layers-panel')} setting={settings.hideLscgLayers}
                   tooltip={t('settings-hide-lscg-layers-panel-tooltip')}/>
       <SettingRow label={t('settings-hide-bcx-import-export')} setting={settings.hideBcxImportExport}

@@ -4,6 +4,20 @@ import tailwindcss from '@tailwindcss/vite'
 import pageCssPlugin from './vite-plugin-page-css.ts'
 import packageJson from './package.json' with { type: 'json' }
 import {fileURLToPath, URL} from "node:url";
+import {readFileSync} from 'node:fs';
+
+// Served from the Pages root so the loaders' @updateURL／@downloadURL resolve.
+function emitLoadersPlugin() {
+  return {
+    name: 'emit-loaders',
+    generateBundle(this: { emitFile: (file: { type: 'asset'; fileName: string; source: string }) => void }) {
+      for (const fileName of ['loader.user.js', 'loader.local.user.js']) {
+        const source = readFileSync(new URL(`./${fileName}`, import.meta.url), 'utf8');
+        this.emitFile({ type: 'asset', fileName, source });
+      }
+    },
+  };
+}
 
 function privateNetworkAccessPlugin() {
   const addHeader = (_req: unknown, res: { setHeader: (name: string, value: string) => void }, next: () => void) => {
@@ -24,7 +38,7 @@ function privateNetworkAccessPlugin() {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [privateNetworkAccessPlugin(), pageCssPlugin(), tailwindcss(), react()],
+  plugins: [privateNetworkAccessPlugin(), emitLoadersPlugin(), pageCssPlugin(), tailwindcss(), react()],
   base: './',
   define: {
     __AEE_VERSION__: JSON.stringify(packageJson.version),

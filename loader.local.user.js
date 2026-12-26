@@ -1,14 +1,20 @@
 // ==UserScript==
 // @name         本地測試 - AEE
 // @namespace    https://github.com/awdrrawd/BC-AEE
-// @version      0.1
+// @version      0.2
 // @description  Likolisu's Appearance editing extension. (local dev loader)
-// @supportURL   https://github.com/awdrrawd/BC-AEE
 // @author       InkerBot & Liko
-// @include      /^https:\/\/(www\.)?(bondage(projects\.elementfx|-(europe|asia))\.com|bondageeurope\.com)\/R*/
 // @icon         https://raw.githubusercontent.com/awdrrawd/liko-tool-Image-storage/refs/heads/main/Images/LOGO_2.png
-// @grant        none
+// @supportURL   https://github.com/awdrrawd/BC-AEE
+// @downloadURL  https://awdrrawd.github.io/BC-AEE/loader.local.user.js
+// @updateURL    https://awdrrawd.github.io/BC-AEE/loader.local.user.js
+// @match        https://*.bondageprojects.elementfx.com/R*/BondageClub/
+// @match        https://*.bondage-europe.com/R*/BondageClub/
+// @match        https://*.bondageeurope.com/R*/BondageClub/
+// @match        https://*.bondage-asia.com/club/R*/
+// @exclude      *://*/*changelog.html*
 // @run-at       document-end
+// @grant        none
 // ==/UserScript==
 
 window.Liko = window.Liko ?? {};

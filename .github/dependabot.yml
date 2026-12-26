@@ -15,6 +15,10 @@ updates:
     ignore:
       - dependency-name: '@types/node'
         versions: ['>=25']
+      # TypeScript 6+ needs a manual migration: typescript-eslint requires <6.1, TS 7 replaces the compiler API
+      # used by the test scripts, and 6.0 changes transpileModule output that the test mocks rely on.
+      - dependency-name: 'typescript'
+        versions: ['>=6']
     groups:
       npm-compatible:
         patterns: ['*']

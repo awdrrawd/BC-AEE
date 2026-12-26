@@ -34,6 +34,8 @@ const drawing = load('src/hooks/drawingHooks.ts', {
   '@/modsdk': {default: {hookFunction: (name, priority, hook) => hooks.set(name, hook)}},
   '@/controllers/appearancePickerController': {invalidateAppearancePicker: () => invalidations++},
   '@/controllers/hideRestraintsController': {withRestraintsHidden: (character, draw) => draw()},
+  '@/core/drawImageTracker': {collectDrawImages: draw => ({result: draw(), urls: []})},
+  '@/core/pendingImageRedraw': {redrawWhenImagesLoad() {}},
 });
 drawing.exports.installDrawingHooks();
 hooks.get('CharacterLoadCanvas')([self], () => {});

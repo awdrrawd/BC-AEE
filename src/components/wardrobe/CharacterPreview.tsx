@@ -224,17 +224,19 @@ export class CharacterPreview extends Component<Props, State> {
     if (!character || !this.visible) return;
 
     const timedOut = performance.now() - this.builtAt > LOAD_TIMEOUT;
-    const settled = allComplete(this.awaiting);
-    if (timedOut) {
-      if (!this.rebuildCanvas(character)) return;
-      this.finish();
-      return;
-    }
-
-    if (!settled) {
+    if (!allComplete(this.awaiting)) {
       this.finalRebuilt = false;
       this.quietFrames = 0;
       if (character.MustDraw) this.rebuildCanvas(character);
+      // Stop the spinner, but keep the character: finishing now would freeze a
+      // card whose missing layers still have their alpha masks applied.
+      if (timedOut && !this.state.painted) this.setState({loading: false, painted: true});
+      return;
+    }
+
+    if (timedOut) {
+      if (!this.rebuildCanvas(character)) return;
+      this.finish();
       return;
     }
 

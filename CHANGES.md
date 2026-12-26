@@ -1,5 +1,12 @@
 # 變更說明
 
+## 修正：模組帽子圖片載入後未重繪，底下部件被遮罩裁掉
+
+中文等非 ASCII 名稱的素材（例如 ECHO 的 `女巫帽子`），BC 在圖片載完後比對不到素材名稱（`URL.pathname` 會做百分號編碼），不會設定 `MustDraw`。畫面停在「帽子沒畫出來、遮罩卻已套用」的狀態。
+
+- 新增 `core/pendingImageRedraw.ts`：記錄每次 `CharacterLoadCanvas` 尚未載完的圖片，載完後設定 `MustDraw`。
+- `CharacterPreview`：超過 15 秒仍有圖片在載入時，只停止轉圈，不再以缺圖狀態定稿。
+
 ## 維護：移除自帶 ModSDK、R135 風險收斂
 
 - 刪除 `src/modsdk.js`／`modsdk.d.ts`，改用 BC 頁面載入的 `Scripts/lib/bcmodsdk.min.js`（`window.bcModSdk`）。AEE 的註冊邏輯移到 `src/modsdk.ts`；找不到 `bcModSdk` 時丟出明確錯誤。原自帶的 SDK 本體與 R135 內建版本逐位元組相同（1.2.0）。

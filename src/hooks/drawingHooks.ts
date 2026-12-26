@@ -3,7 +3,8 @@ import {runtime} from '@/core/runtime';
 import {withRestraintsHidden} from '@/controllers/hideRestraintsController';
 import {captureAppearanceImage, invalidateAppearancePicker} from '@/controllers/appearancePickerController';
 import {renderGlImage} from '@/hooks/renderHooks';
-import {recordDrawImage} from '@/core/drawImageTracker';
+import {collectDrawImages, recordDrawImage} from '@/core/drawImageTracker';
+import {redrawWhenImagesLoad} from '@/core/pendingImageRedraw';
 import {withPickerMatrices} from '@/core/pickerTransform';
 import {getCurrentCharacter} from '@/core/bc';
 import {resolveNativeLayerTransform} from '@/core/canvasLayer';
@@ -13,7 +14,9 @@ export function installDrawingHooks() {
     const character = args[0];
     if (character === getCurrentCharacter()) invalidateAppearancePicker();
     if (character) runtime.currentRenderChar = character;
-    return withRestraintsHidden(character, () => next(args));
+    const {result, urls} = collectDrawImages(() => withRestraintsHidden(character, () => next(args)));
+    if (character) redrawWhenImagesLoad(character, urls);
+    return result;
   });
 
   bcAeeModSdk.hookFunction('GLDrawImage', 2, (args, next) => {
